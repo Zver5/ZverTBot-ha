@@ -98,6 +98,7 @@ async def async_setup_entry(
         VPSConnectionsSensor(coordinator),
         VPSAWGClientsSensor(coordinator),
         VPSXrayClientsSensor(coordinator),
+        VPSHysteriaClientsSensor(coordinator),
         VPSVPNTrafficSensor(coordinator),
         VPSBackupSensor(coordinator),
         VPSBackupLastSensor(coordinator),
@@ -127,6 +128,7 @@ async def _remove_legacy_client_entities(
         if entity.unique_id and (
             entity.unique_id.startswith(f"{prefix}awg:")
             or entity.unique_id.startswith(f"{prefix}xray:")
+            or entity.unique_id.startswith(f"{prefix}hysteria:")
         ):
             registry.async_remove(entity.entity_id)
 
@@ -233,6 +235,11 @@ class VPSAWGClientsSensor(_CountSensor):
 class VPSXrayClientsSensor(_CountSensor):
     collection_key = "xray"
     label = "VPS Xray Clients"
+
+
+class VPSHysteriaClientsSensor(_CountSensor):
+    collection_key = "hysteria"
+    label = "VPS Hysteria Clients"
 
 
 class VPSVPNTrafficSensor(VPSBaseEntity):

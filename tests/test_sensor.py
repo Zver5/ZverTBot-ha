@@ -137,6 +137,9 @@ def test_all_stats_attributes_exclude_large_duplicate_collections():
             "xray": {
                 "clients": [{"name": "Test", "total": "1 GB"}],
             },
+            "hysteria": {
+                "clients": [{"name": "hysteria", "total_bytes": 1603005}],
+            },
             "awg_clients": [{"name": "Valya", "total": "68.70 GB"}],
             "xray_clients": [{"name": "Test", "total": "1 GB"}],
             "updated_at": "2026-09-12T10:00:00+03:00",
@@ -154,6 +157,7 @@ def test_all_stats_attributes_exclude_large_duplicate_collections():
     assert "awg_clients" not in attrs
     assert "awg" not in attrs
     assert "xray" not in attrs
+    assert "hysteria" not in attrs
 
 
 
@@ -172,6 +176,11 @@ def test_client_collections_are_exposed_by_aggregate_sensors():
                     {"name": "Test", "ip": "192.0.2.10", "total": "1 GB"}
                 ]
             },
+            "hysteria": {
+                "clients": [
+                    {"name": "hysteria", "total_bytes": 1603005, "online_devices": 0}
+                ]
+            },
         }
 
         def clients(self, kind):
@@ -183,10 +192,17 @@ def test_client_collections_are_exposed_by_aggregate_sensors():
     xray = object.__new__(module.VPSXrayClientsSensor)
     xray.coordinator = Coordinator()
 
+    hysteria = object.__new__(module.VPSHysteriaClientsSensor)
+    hysteria.coordinator = Coordinator()
+
     assert awg.native_value == 1
     assert awg.extra_state_attributes["clients"][0]["name"] == "Valya"
     assert xray.native_value == 1
     assert xray.extra_state_attributes["clients"][0]["name"] == "Test"
+    assert hysteria.native_value == 1
+    hysteria_client = hysteria.extra_state_attributes["clients"][0]
+    assert hysteria_client["total_bytes"] == 1603005
+    assert hysteria_client["online_devices"] == 0
 
 
 def test_ssh_key_sensor_attributes_use_cached_key_info():

@@ -65,6 +65,38 @@ def test_normalize_status_preserves_awg_peer_fields_and_enriches_client():
     assert peer["endpoint"] == "192.0.2.10:443"
 
 
+def test_normalize_status_preserves_hysteria_client_collection_and_fields():
+    raw = {
+        "server": {"ip": "192.0.2.1"},
+        "hysteria": {
+            "clients": [
+                {
+                    "name": "hysteria",
+                    "ip": "",
+                    "last_ip": "192.0.2.20",
+                    "online": False,
+                    "hs": "offline",
+                    "last_seen": "2026-12-11T09:35:07.858515",
+                    "total": "1.53 MB",
+                    "total_bytes": 1603005,
+                    "online_devices": 0,
+                    "geoip": {},
+                }
+            ]
+        },
+    }
+
+    data = normalize_status(raw)
+    client = data["hysteria"]["clients"][0]
+
+    assert client["name"] == "hysteria"
+    assert client["last_ip"] == "192.0.2.20"
+    assert client["online"] is False
+    assert client["total_bytes"] == 1603005
+    assert client["online_devices"] == 0
+    assert client["geoip"] == {}
+
+
 def test_normalize_status_preserves_updated_at_without_legacy_aliases():
     raw = {
         "server": {"ip": "192.0.2.1"},

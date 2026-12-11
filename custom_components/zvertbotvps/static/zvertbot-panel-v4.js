@@ -45,6 +45,7 @@ class ZverTBotVpsPanelV4 extends HTMLElement {
         allStats: state,
         awg: findByRole("sensor", "awg_clients"),
         xray: findByRole("sensor", "xray_clients"),
+        hysteria: findByRole("sensor", "hysteria_clients"),
         connection: findByRole("binary_sensor", "connection"),
         connectionState: findByRole("sensor", "connection_state"),
         refreshButton: findByRole("button", "refresh"),
@@ -71,7 +72,9 @@ class ZverTBotVpsPanelV4 extends HTMLElement {
     const suffix =
       type === "awg"
         ? "_awg_clients"
-        : "_xray_clients";
+        : type === "hysteria"
+          ? "_hysteria_clients"
+          : "_xray_clients";
 
     const entityId = `sensor.${prefix}${suffix}`;
 
@@ -137,6 +140,9 @@ class ZverTBotVpsPanelV4 extends HTMLElement {
     const xrayClients =
       server.xray?.attributes?.clients || [];
 
+    const hysteriaClients =
+      server.hysteria?.attributes?.clients || [];
+
     return `
       <article class="vps">
         <div class="vps-header">
@@ -191,6 +197,11 @@ class ZverTBotVpsPanelV4 extends HTMLElement {
         <section class="section">
           <h2>Xray — клиенты</h2>
           ${this._clients(xrayClients)}
+        </section>
+
+        <section class="section">
+          <h2>Hysteria — клиенты</h2>
+          ${this._clients(hysteriaClients)}
         </section>
       </article>
     `;
