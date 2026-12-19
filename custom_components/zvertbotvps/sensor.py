@@ -383,7 +383,7 @@ class VPSConnectionStateSensor(VPSBaseEntity):
             "last_success": self.coordinator.last_success,
             "last_refresh": self.coordinator.last_refresh,
             "last_error": self.coordinator.last_error,
-            "last_error_code": self.coordinator.last_error_code,
+            "last_error_code": getattr(self.coordinator, "last_error_code", None),
             "consecutive_failures": self.coordinator.consecutive_failures,
             "next_retry": self.coordinator.next_retry,
         }
