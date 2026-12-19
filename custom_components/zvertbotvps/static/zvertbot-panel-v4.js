@@ -133,6 +133,8 @@ class ZverTBotVpsPanelV4 extends HTMLElement {
     const traffic = system.vpn_total_gb ?? "—";
     const connectionState = server.connectionState?.state ||
       server.connection?.state || "unknown";
+    const connectionError = server.connectionState?.attributes?.last_error_code;
+    const connectionStage = server.connectionState?.attributes?.last_error_stage;
 
     const awgClients =
       server.awg?.attributes?.clients || [];
@@ -151,6 +153,7 @@ class ZverTBotVpsPanelV4 extends HTMLElement {
             <div class="vps-subtitle">
               ${this._esc(ip)} · ${this._esc(this._mode(mode))}
               · ${this._esc(this._connectionLabel(connectionState))}
+              ${connectionError ? `· этап: ${this._esc(this._connectionStageLabel(connectionStage))} · причина: ${this._esc(this._connectionErrorLabel(connectionError))}` : ""}
             </div>
           </div>
           <div class="actions">
@@ -191,17 +194,17 @@ class ZverTBotVpsPanelV4 extends HTMLElement {
 
         <section class="section">
           <h2>AmneziaWG — клиенты</h2>
-          ${this._clients(awgClients)}
+          ${this._clients(awgClients, "awg")}
         </section>
 
         <section class="section">
           <h2>Xray — клиенты</h2>
-          ${this._clients(xrayClients)}
+          ${this._clients(xrayClients, "xray")}
         </section>
 
         <section class="section">
           <h2>Hysteria — клиенты</h2>
-          ${this._clients(hysteriaClients)}
+          ${this._clients(hysteriaClients, "hysteria")}
         </section>
       </article>
     `;
@@ -281,11 +284,12 @@ class ZverTBotVpsPanelV4 extends HTMLElement {
     `;
   }
 
-  _clients(clients) {
+  _clients(clients, kind) {
     if (!Array.isArray(clients) || !clients.length) {
       return `<div class="muted">Нет подключённых клиентов</div>`;
     }
 
+    const isAwg = kind === "awg";
     return `
       <div class="clients">
         <div class="table-wrap">
@@ -293,7 +297,8 @@ class ZverTBotVpsPanelV4 extends HTMLElement {
             <thead>
               <tr>
                 <th>Клиент</th>
-                <th>IP</th>
+                <th>${isAwg ? "Внутренний IP" : "IP"}</th>
+                ${isAwg ? "<th>Внешний IP</th>" : ""}
                 <th>Трафик</th>
                 <th>GeoIP</th>
                 <th>Статус</th>
@@ -301,7 +306,7 @@ class ZverTBotVpsPanelV4 extends HTMLElement {
               </tr>
             </thead>
             <tbody>
-              ${clients.map(client => this._client(client)).join("")}
+              ${clients.map(client => this._client(client, kind)).join("")}
             </tbody>
           </table>
         </div>
@@ -309,7 +314,7 @@ class ZverTBotVpsPanelV4 extends HTMLElement {
     `;
   }
 
-  _client(client) {
+  _client(client, kind) {
     const online =
       client.online === true ||
       String(client.hs).toLowerCase() === "active";
@@ -321,12 +326,19 @@ class ZverTBotVpsPanelV4 extends HTMLElement {
       client.client ||
       "—";
 
-    const ip =
-      client.display_ip ||
-      client.last_ip ||
-      client.ip ||
-      client.endpoint ||
-      "—";
+    // AWG's assigned tunnel address is distinct from the public endpoint.
+    const ip = kind === "awg"
+      ? (client.ip || client.allowed_ip || "—")
+      : (
+          client.display_ip ||
+          client.last_ip ||
+          client.ip ||
+          client.endpoint ||
+          "—"
+        );
+    const externalIp = kind === "awg"
+      ? (client.last_ip || client.endpoint || "—")
+      : "";
 
     const traffic =
       client.total ||
@@ -375,6 +387,7 @@ class ZverTBotVpsPanelV4 extends HTMLElement {
       <tr>
         <td class="client-name">${this._esc(name)}</td>
         <td>${this._esc(ip)}</td>
+        ${kind === "awg" ? `<td>${this._esc(externalIp)}</td>` : ""}
         <td>${this._esc(this._traffic(traffic))}</td>
         <td>${this._esc(geo || "—")}</td>
         <td>
@@ -461,6 +474,40 @@ class ZverTBotVpsPanelV4 extends HTMLElement {
     if (state === "paused") return "пауза после ошибки";
     if (state === "failed" || state === "off") return "ошибка соединения";
     return "состояние неизвестно";
+  }
+
+  _connectionStageLabel(stage) {
+    const labels = {
+      dns: "DNS",
+      tcp_connect: "TCP",
+      host_key: "SSH host key",
+      ssh_handshake: "SSH handshake",
+      authentication: "SSH авторизация",
+      remote_command: "команда на VPS",
+      local_precheck: "локальная проверка",
+      response: "ответ VPS",
+      configuration: "настройка",
+      http_request: "HTTP запрос",
+      http_response: "HTTP ответ",
+    };
+    return labels[stage] || stage || "соединение";
+  }
+
+  _connectionErrorLabel(code) {
+    const labels = {
+      AUTH_FAILED: "ошибка авторизации",
+      HOST_KEY_CHANGED: "изменился SSH host key",
+      CONNECTION_REFUSED: "соединение отклонено",
+      NETWORK_UNREACHABLE: "сеть недоступна",
+      DNS_FAILED: "ошибка DNS",
+      TIMEOUT: "тайм-аут",
+      INVALID_RESPONSE: "неверный ответ VPS",
+      STATUS_ENDPOINT_NOT_FOUND: "endpoint статуса не найден",
+      SSH_NOT_CONFIGURED: "SSH не настроен",
+      SSH_KEY_NOT_FOUND: "SSH-ключ не найден",
+      CONNECTION_ERROR: "ошибка соединения",
+    };
+    return labels[code] || code;
   }
 
   _mode(mode) {

@@ -21,9 +21,17 @@ _LOGGER = logging.getLogger(__name__)
 class SSHStatusError(Exception):
     """Unable to connect to or execute a command on the VPS over SSH."""
 
+    def __init__(self, message: str, *, stage: str = "ssh", code: str = "SSH_ERROR"):
+        super().__init__(message)
+        self.stage = stage
+        self.code = code
 
-class SSHStatusResponseError(Exception):
+
+class SSHStatusResponseError(SSHStatusError):
     """VPS returned an invalid status response."""
+
+    def __init__(self, message: str):
+        super().__init__(message, stage="response", code="INVALID_RESPONSE")
 
 
 class SSHStatusClient:
@@ -66,6 +74,28 @@ class SSHStatusClient:
             ),
         ]
 
+    @staticmethod
+    def _classify_ssh_error(error: str, returncode: int) -> tuple[str, str]:
+        """Identify the failing OpenSSH phase from its diagnostic output."""
+        message = error.lower()
+        if "could not resolve hostname" in message or "name or service not known" in message:
+            return "dns", "DNS_FAILED"
+        if any(value in message for value in ("no route to host", "network is unreachable")):
+            return "tcp_connect", "NETWORK_UNREACHABLE"
+        if "connection refused" in message:
+            return "tcp_connect", "CONNECTION_REFUSED"
+        if "connection timed out" in message or "operation timed out" in message:
+            return "tcp_connect", "TCP_TIMEOUT"
+        if "host key verification failed" in message or "remote host identification has changed" in message:
+            return "host_key", "HOST_KEY_CHANGED"
+        if "permission denied" in message or "authentication failed" in message:
+            return "authentication", "AUTH_FAILED"
+        if "connect to host" in message or "ssh: connect" in message:
+            return "tcp_connect", "SSH_CONNECT_FAILED"
+        if returncode == 255:
+            return "ssh_handshake", "SSH_HANDSHAKE_FAILED"
+        return "remote_command", "SSH_COMMAND_FAILED"
+
     def close(self) -> None:
         """No persistent SSH process to close."""
 
@@ -73,7 +103,11 @@ class SSHStatusClient:
         with self._lock:
             key = Path(self.key_path)
             if not key.is_file():
-                raise SSHStatusError(f"SSH key not found: {key}")
+                raise SSHStatusError(
+                    f"SSH key not found: {key}",
+                    stage="local_precheck",
+                    code="SSH_KEY_NOT_FOUND",
+                )
 
             command = self._ssh_command()
             started = time.monotonic()
@@ -100,7 +134,9 @@ class SSHStatusClient:
                     err.timeout,
                 )
                 raise SSHStatusError(
-                    f"TimeoutExpired: {err!r}"
+                    f"SSH command timed out after {err.timeout}s",
+                    stage="ssh_transport",
+                    code="SSH_TIMEOUT",
                 ) from err
             except Exception as err:
                 elapsed = time.monotonic() - started
@@ -110,7 +146,9 @@ class SSHStatusClient:
                     err,
                 )
                 raise SSHStatusError(
-                    f"{type(err).__name__}: {err!r}"
+                    f"Unable to start SSH client: {type(err).__name__}: {err}",
+                    stage="local_precheck",
+                    code="SSH_CLIENT_ERROR",
                 ) from err
 
             elapsed = time.monotonic() - started
@@ -131,8 +169,11 @@ class SSHStatusClient:
                 result.returncode,
                 error or "unknown SSH error",
             )
+            diagnostic = self._classify_ssh_error(error, result.returncode)
             raise SSHStatusError(
-                error or f"ssh exited with code {result.returncode}"
+                error or f"ssh exited with code {result.returncode}",
+                stage=diagnostic[0],
+                code=diagnostic[1],
             )
 
         try:

@@ -159,8 +159,46 @@ def test_initial_connection_state_is_unknown():
     assert coordinator.connection_state == "unknown"
     assert coordinator.last_success is None
     assert coordinator.last_error is None
+    assert coordinator.last_error_stage is None
+    assert coordinator.last_failure is None
     assert coordinator.consecutive_failures == 0
     assert coordinator.next_retry is None
+
+
+def test_connection_error_classification():
+    module = load_module()
+    classify = module.ZverTBotCoordinator._classify_error
+
+    assert classify("Permission denied (publickey)") == "AUTH_FAILED"
+    assert classify("Host key verification failed.") == "HOST_KEY_CHANGED"
+    assert classify("connect to host: Connection refused") == "CONNECTION_REFUSED"
+    assert classify("Connection timed out") == "TIMEOUT"
+    assert classify("No route to host") == "NETWORK_UNREACHABLE"
+    assert classify("SSH key not found: /config/ssh/key") == "SSH_KEY_NOT_FOUND"
+    assert classify("VPS returned invalid JSON") == "INVALID_RESPONSE"
+    assert classify("VPS status response is invalid") == "INVALID_RESPONSE"
+
+
+def test_tunnel_error_records_stage_code_and_failure_timestamp():
+    module = load_module()
+    coordinator = make_coordinator(module)
+
+    class Session:
+        def get(self, *args, **kwargs):
+            raise module.ClientError("connect call failed: connection refused")
+
+    coordinator.session = Session()
+
+    with pytest.raises(module.UpdateFailed):
+        asyncio.run(coordinator._async_update_data())
+
+    assert coordinator.last_error_stage == "tcp_connect"
+    assert coordinator.last_error_code == "TCP_CONNECT_FAILED"
+    assert coordinator.last_error_message == "tcp_connect (TCP_CONNECT_FAILED)"
+    assert "connection refused" not in coordinator.last_error_message
+    assert coordinator.last_failure is not None
+    assert coordinator.last_attempt is not None
+    assert coordinator.connection_host == "127.0.0.1"
 
 
 def test_tunnel_success_marks_connection_connected(monkeypatch):
@@ -205,12 +243,12 @@ def test_tunnel_failure_marks_connection_failed():
 
     coordinator.session = Session()
 
-    with pytest.raises(module.UpdateFailed, match="connection refused"):
+    with pytest.raises(module.UpdateFailed, match="TCP_CONNECT_FAILED"):
         asyncio.run(coordinator._async_update_tunnel())
 
     assert coordinator.connection_state == "failed"
     assert coordinator.last_success is None
-    assert coordinator.last_error == "connection refused"
+    assert coordinator.last_error == "tcp_connect (TCP_CONNECT_FAILED)"
     assert coordinator.consecutive_failures == 1
 
 
@@ -253,6 +291,7 @@ def test_tunnel_failures_increment_and_success_resets_counter():
     assert coordinator.connection_state == "connected"
     assert coordinator.consecutive_failures == 0
     assert coordinator.last_error is None
+    assert coordinator.last_error_code is None
     assert coordinator.last_success is not None
 
 
@@ -279,12 +318,13 @@ def test_invalid_tunnel_payload_marks_connection_failed():
 
     coordinator.session = Session()
 
-    with pytest.raises(module.UpdateFailed, match="invalid"):
+    with pytest.raises(module.UpdateFailed) as err:
         asyncio.run(coordinator._async_update_tunnel())
 
+    assert str(err.value) == "VPS status response is invalid"
     assert coordinator.connection_state == "failed"
     assert coordinator.consecutive_failures == 1
-    assert "invalid" in coordinator.last_error
+    assert coordinator.last_error == "response (INVALID_RESPONSE)"
 
 
 def test_ssh_failure_enters_backoff_and_sets_next_retry(monkeypatch):
@@ -296,7 +336,10 @@ def test_ssh_failure_enters_backoff_and_sets_next_retry(monkeypatch):
     class Client:
         def read(self):
             calls.append("read")
-            raise module.SSHStatusError("connection refused")
+            error = module.SSHStatusError("connection refused")
+            error.stage = "tcp_connect"
+            error.code = "TCP_CONNECT_FAILED"
+            raise error
 
         def close(self):
             calls.append("close")
@@ -308,7 +351,7 @@ def test_ssh_failure_enters_backoff_and_sets_next_retry(monkeypatch):
 
     assert calls == ["read", "close"]
     assert coordinator.connection_state == "paused"
-    assert coordinator.last_error == "connection refused"
+    assert coordinator.last_error == "tcp_connect (TCP_CONNECT_FAILED)"
     assert coordinator.consecutive_failures == 1
     assert coordinator.next_retry is not None
 
@@ -380,12 +423,12 @@ def test_ssh_invalid_payload_marks_connection_failed():
 
     coordinator._ssh_client = Client()
 
-    with pytest.raises(module.UpdateFailed, match="invalid"):
+    with pytest.raises(module.UpdateFailed) as err:
         asyncio.run(coordinator._async_update_ssh())
 
+    assert str(err.value) == "VPS status response is invalid"
     assert coordinator.connection_state == "failed"
-    assert coordinator.last_error is not None
-    assert "invalid" in coordinator.last_error
+    assert coordinator.last_error == "connection (INVALID_RESPONSE)"
     assert coordinator.consecutive_failures == 1
 
 
@@ -424,3 +467,36 @@ def test_manual_refresh_requests_refresh(monkeypatch):
     coordinator.async_request_refresh = refresh
     asyncio.run(coordinator.async_request_refresh_now())
     assert calls == ["refresh"]
+
+
+def test_tunnel_dns_error_uses_nested_socket_error():
+    module = load_module()
+    error = module.ClientError("connect call failed")
+    error.os_error = __import__("socket").gaierror(-2, "Name or service not known")
+
+    assert module.ZverTBotCoordinator._classify_tunnel_error(error) == (
+        "dns",
+        "DNS_FAILED",
+    )
+
+def test_tunnel_error_does_not_expose_raw_endpoint_or_error_text():
+    module = load_module()
+    coordinator = make_coordinator(module)
+    coordinator.status_url = "https://private.example:8443/secret/path?token=hidden"
+
+    class Session:
+        def get(self, *args, **kwargs):
+            raise module.ClientError(
+                "connection failed for https://private.example:8443/secret/path?token=hidden"
+            )
+
+    coordinator.session = Session()
+
+    with pytest.raises(module.UpdateFailed) as err:
+        asyncio.run(coordinator._async_update_data())
+
+    assert "private.example" not in str(err.value)
+    assert "secret/path" not in str(err.value)
+    assert "token=hidden" not in str(err.value)
+    assert "private.example" not in coordinator.last_error_message
+    assert "token=hidden" not in coordinator.last_error_message
