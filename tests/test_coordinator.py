@@ -159,6 +159,8 @@ def test_initial_connection_state_is_unknown():
     assert coordinator.connection_state == "unknown"
     assert coordinator.last_success is None
     assert coordinator.last_error is None
+    assert coordinator.last_error_stage is None
+    assert coordinator.last_failure is None
     assert coordinator.consecutive_failures == 0
     assert coordinator.next_retry is None
 
@@ -175,6 +177,27 @@ def test_connection_error_classification():
     assert classify("SSH key not found: /config/ssh/key") == "SSH_KEY_NOT_FOUND"
     assert classify("VPS returned invalid JSON") == "INVALID_RESPONSE"
     assert classify("VPS status response is invalid") == "INVALID_RESPONSE"
+
+
+def test_tunnel_error_records_stage_code_and_failure_timestamp():
+    module = load_module()
+    coordinator = make_coordinator(module)
+
+    class Session:
+        def get(self, *args, **kwargs):
+            raise module.ClientError("connect call failed: connection refused")
+
+    coordinator.session = Session()
+
+    with pytest.raises(module.UpdateFailed):
+        asyncio.run(coordinator._async_update_tunnel())
+
+    assert coordinator.last_error_stage == "tcp_connect"
+    assert coordinator.last_error_code == "TCP_CONNECT_FAILED"
+    assert coordinator.last_error_message
+    assert coordinator.last_failure is not None
+    assert coordinator.last_attempt is not None
+    assert coordinator.connection_host == "127.0.0.1"
 
 
 def test_tunnel_success_marks_connection_connected(monkeypatch):
