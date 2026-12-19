@@ -91,7 +91,7 @@ class ZverTBotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._log_connection_failure(err)
             raise UpdateFailed(
                 f"VPS tunnel request failed at {stage} ({code})"
-            ) from err
+            ) from None
         try:
             result = self._validate(data)
         except UpdateFailed as err:

@@ -474,3 +474,25 @@ def test_tunnel_dns_error_uses_nested_socket_error():
         "dns",
         "DNS_FAILED",
     )
+
+def test_tunnel_error_does_not_expose_raw_endpoint_or_error_text():
+    module = load_module()
+    coordinator = make_coordinator(module)
+    coordinator.status_url = "https://private.example:8443/secret/path?token=hidden"
+
+    class Session:
+        def get(self, *args, **kwargs):
+            raise module.ClientError(
+                "connection failed for https://private.example:8443/secret/path?token=hidden"
+            )
+
+    coordinator.session = Session()
+
+    with pytest.raises(module.UpdateFailed) as err:
+        asyncio.run(coordinator._async_update_data())
+
+    assert "private.example" not in str(err.value)
+    assert "secret/path" not in str(err.value)
+    assert "token=hidden" not in str(err.value)
+    assert "private.example" not in coordinator.last_error_message
+    assert "token=hidden" not in coordinator.last_error_message
