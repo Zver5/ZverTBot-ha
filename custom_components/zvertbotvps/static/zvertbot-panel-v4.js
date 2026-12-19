@@ -134,6 +134,7 @@ class ZverTBotVpsPanelV4 extends HTMLElement {
     const connectionState = server.connectionState?.state ||
       server.connection?.state || "unknown";
     const connectionError = server.connectionState?.attributes?.last_error_code;
+    const connectionStage = server.connectionState?.attributes?.last_error_stage;
 
     const awgClients =
       server.awg?.attributes?.clients || [];
@@ -152,7 +153,7 @@ class ZverTBotVpsPanelV4 extends HTMLElement {
             <div class="vps-subtitle">
               ${this._esc(ip)} · ${this._esc(this._mode(mode))}
               · ${this._esc(this._connectionLabel(connectionState))}
-              ${connectionError ? `· причина: ${this._esc(this._connectionErrorLabel(connectionError))}` : ""}
+              ${connectionError ? `· этап: ${this._esc(this._connectionStageLabel(connectionStage))} · причина: ${this._esc(this._connectionErrorLabel(connectionError))}` : ""}
             </div>
           </div>
           <div class="actions">
@@ -473,6 +474,23 @@ class ZverTBotVpsPanelV4 extends HTMLElement {
     if (state === "paused") return "пауза после ошибки";
     if (state === "failed" || state === "off") return "ошибка соединения";
     return "состояние неизвестно";
+  }
+
+  _connectionStageLabel(stage) {
+    const labels = {
+      dns: "DNS",
+      tcp_connect: "TCP",
+      host_key: "SSH host key",
+      ssh_handshake: "SSH handshake",
+      authentication: "SSH авторизация",
+      remote_command: "команда на VPS",
+      local_precheck: "локальная проверка",
+      response: "ответ VPS",
+      configuration: "настройка",
+      http_request: "HTTP запрос",
+      http_response: "HTTP ответ",
+    };
+    return labels[stage] || stage || "соединение";
   }
 
   _connectionErrorLabel(code) {
