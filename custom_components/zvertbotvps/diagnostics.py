@@ -92,6 +92,7 @@ async def async_get_config_entry_diagnostics(
         "connection": {
             "state": getattr(coordinator, "connection_state", None),
             "last_success": getattr(coordinator, "last_success", None),
+            "last_error_code": getattr(coordinator, "last_error_code", None),
             "consecutive_failures": getattr(
                 coordinator, "consecutive_failures", 0
             ),
