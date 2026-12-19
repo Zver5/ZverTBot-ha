@@ -152,7 +152,7 @@
 
 - Добавлена встроенная Lovelace-панель ZverTBot VPS.
 - JavaScript панели автоматически подключается через Home Assistant frontend.
-- Для использования  больше не требуется вручную добавлять Lovelace Resource.
+- JavaScript панели автоматически регистрируется Home Assistant.
 
 ### Changed
 
