@@ -133,6 +133,7 @@ class ZverTBotVpsPanelV4 extends HTMLElement {
     const traffic = system.vpn_total_gb ?? "—";
     const connectionState = server.connectionState?.state ||
       server.connection?.state || "unknown";
+    const connectionError = server.connectionState?.attributes?.last_error_code;
 
     const awgClients =
       server.awg?.attributes?.clients || [];
@@ -151,6 +152,7 @@ class ZverTBotVpsPanelV4 extends HTMLElement {
             <div class="vps-subtitle">
               ${this._esc(ip)} · ${this._esc(this._mode(mode))}
               · ${this._esc(this._connectionLabel(connectionState))}
+              ${connectionError ? `· причина: ${this._esc(this._connectionErrorLabel(connectionError))}` : ""}
             </div>
           </div>
           <div class="actions">
@@ -471,6 +473,23 @@ class ZverTBotVpsPanelV4 extends HTMLElement {
     if (state === "paused") return "пауза после ошибки";
     if (state === "failed" || state === "off") return "ошибка соединения";
     return "состояние неизвестно";
+  }
+
+  _connectionErrorLabel(code) {
+    const labels = {
+      AUTH_FAILED: "ошибка авторизации",
+      HOST_KEY_CHANGED: "изменился SSH host key",
+      CONNECTION_REFUSED: "соединение отклонено",
+      NETWORK_UNREACHABLE: "сеть недоступна",
+      DNS_FAILED: "ошибка DNS",
+      TIMEOUT: "тайм-аут",
+      INVALID_RESPONSE: "неверный ответ VPS",
+      STATUS_ENDPOINT_NOT_FOUND: "endpoint статуса не найден",
+      SSH_NOT_CONFIGURED: "SSH не настроен",
+      SSH_KEY_NOT_FOUND: "SSH-ключ не найден",
+      CONNECTION_ERROR: "ошибка соединения",
+    };
+    return labels[code] || code;
   }
 
   _mode(mode) {
