@@ -14,7 +14,7 @@ def test_dashboard_uses_assigned_awg_ip_not_public_endpoint():
     assert 'client.last_ip || client.endpoint || "—"' in panel
     assert 'this._clients(awgClients, "awg")' in panel
     assert '"Внутренний IP"' in panel
-    assert '"Внешний IP"' in panel
+    assert '"<th>Внешний IP</th>"' in panel
 
 
 def test_only_v4_dashboard_is_registered_and_legacy_asset_is_removed():
