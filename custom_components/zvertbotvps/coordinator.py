@@ -179,6 +179,8 @@ class ZverTBotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return "dns", "DNS_FAILED"
         if "connector" in name or "connect call failed" in message:
             return "tcp_connect", "TCP_CONNECT_FAILED"
+        if isinstance(error, ValueError):
+            return "response", "INVALID_RESPONSE"
         if "timeout" in name or isinstance(error, TimeoutError):
             return "http_request", "TIMEOUT"
         status = getattr(error, "status", None)
