@@ -144,7 +144,7 @@ class ZverTBotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
             self._log_connection_failure(err)
             raise UpdateFailed(
-                f"Unable to read VPS status over SSH ({err.code})"
+                f"Unable to read VPS status over SSH ({getattr(err, 'code', 'SSH_ERROR')})"
             ) from err
         self._ssh_blocked_until = 0.0
         self._ssh_retry_at = None
