@@ -194,7 +194,8 @@ def test_tunnel_error_records_stage_code_and_failure_timestamp():
 
     assert coordinator.last_error_stage == "tcp_connect"
     assert coordinator.last_error_code == "TCP_CONNECT_FAILED"
-    assert coordinator.last_error_message
+    assert coordinator.last_error_message == "tcp_connect (TCP_CONNECT_FAILED)"
+    assert "connection refused" not in coordinator.last_error_message
     assert coordinator.last_failure is not None
     assert coordinator.last_attempt is not None
     assert coordinator.connection_host == "127.0.0.1"
@@ -242,12 +243,12 @@ def test_tunnel_failure_marks_connection_failed():
 
     coordinator.session = Session()
 
-    with pytest.raises(module.UpdateFailed, match="connection refused"):
+    with pytest.raises(module.UpdateFailed, match="TCP_CONNECT_FAILED"):
         asyncio.run(coordinator._async_update_tunnel())
 
     assert coordinator.connection_state == "failed"
     assert coordinator.last_success is None
-    assert coordinator.last_error == "connection refused"
+    assert coordinator.last_error == "tcp_connect (TCP_CONNECT_FAILED)"
     assert coordinator.consecutive_failures == 1
 
 
@@ -346,7 +347,7 @@ def test_ssh_failure_enters_backoff_and_sets_next_retry(monkeypatch):
 
     assert calls == ["read", "close"]
     assert coordinator.connection_state == "paused"
-    assert coordinator.last_error == "connection refused"
+    assert coordinator.last_error == "tcp_connect (TCP_CONNECT_FAILED)"
     assert coordinator.consecutive_failures == 1
     assert coordinator.next_retry is not None
 
@@ -462,3 +463,14 @@ def test_manual_refresh_requests_refresh(monkeypatch):
     coordinator.async_request_refresh = refresh
     asyncio.run(coordinator.async_request_refresh_now())
     assert calls == ["refresh"]
+
+
+def test_tunnel_dns_error_uses_nested_socket_error():
+    module = load_module()
+    error = module.ClientError("connect call failed")
+    error.os_error = __import__("socket").gaierror(-2, "Name or service not known")
+
+    assert module.ZverTBotCoordinator._classify_tunnel_error(error) == (
+        "dns",
+        "DNS_FAILED",
+    )

@@ -31,12 +31,12 @@
 
 ## [1.3.4] - 2026-11-22
 
-### Security
+### Безопасность
 
-- Removed raw connection error text from public diagnostics to prevent SSH host/IP disclosure.
-- Excluded AWG, Xray and connection client collections from diagnostics.
-- Added redaction coverage for client names, emails, display IPs and GeoIP fields.
-- Added regression tests for sensitive diagnostic data.
+- Удалён исходный текст ошибок соединения из публичной диагностики, чтобы не раскрывать адрес VPS и IP.
+- Исключены коллекции клиентов AWG, Xray и соединений из диагностического экспорта.
+- Расширена проверка маскировки имён клиентов, адресов электронной почты, отображаемых IP и данных GeoIP.
+- Добавлены регрессионные тесты защиты конфиденциальных данных.
 
 
 ## [1.3.3] - 2026-11-15
@@ -90,7 +90,7 @@
 - Исправлено ручное обновление состояния VPS: кнопка Refresh использует принудительное обновление координатора, а Reconnect сбрасывает задержку повторных подключений.
 
 ## 1.2.7
-- test: cover additional diagnostics redaction fields
+- Добавлены тесты маскировки дополнительных полей диагностического экспорта.
 
 ## 1.2.6
 
@@ -101,16 +101,16 @@
 
 ## 1.2.5
 
-- Fixed direct SSH connection setup in the Options Flow.
-- Restored SSH connection validation for existing and newly generated keys.
-- Direct SSH setup now correctly validates the selected SSH key and VPS status endpoint.
+- Исправлена настройка прямого SSH-подключения в Options Flow.
+- Восстановлена проверка SSH-подключения для существующих и вновь созданных ключей.
+- При настройке прямого SSH корректно проверяются выбранный ключ и endpoint статуса VPS.
 
 ## 1.2.4
 
-- Fixed SSH connection setup in the Options Flow.
-- Added existing SSH key selection for direct SSH connections.
-- Added optional Ed25519 SSH key generation flow.
-- Direct SSH setup now validates the selected key only after the key source is chosen.
+- Исправлена настройка SSH-подключения в Options Flow.
+- Добавлен выбор существующего SSH-ключа для прямого подключения.
+- Добавлен необязательный сценарий создания SSH-ключа Ed25519.
+- При прямом SSH выбранный ключ проверяется после выбора его источника.
 
 
 Все заметные изменения проекта документируются в этом файле.

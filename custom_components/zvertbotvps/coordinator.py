@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import socket
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -89,7 +90,7 @@ class ZverTBotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._mark_connection_failure(str(err), stage=stage, code=code)
             self._log_connection_failure(err)
             raise UpdateFailed(
-                f"VPS tunnel request failed at {stage} ({code}): {err}"
+                f"VPS tunnel request failed at {stage} ({code})"
             ) from err
         try:
             result = self._validate(data)
@@ -128,7 +129,7 @@ class ZverTBotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
             self._log_connection_failure(err)
             raise UpdateFailed(
-                f"VPS returned an invalid status response over SSH: {err}"
+                "VPS returned an invalid status response over SSH"
             ) from err
         except SSHStatusError as err:
             self._ssh_client.close()
@@ -143,7 +144,7 @@ class ZverTBotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
             self._log_connection_failure(err)
             raise UpdateFailed(
-                f"Unable to read VPS status over SSH: {err}"
+                f"Unable to read VPS status over SSH ({err.code})"
             ) from err
         self._ssh_blocked_until = 0.0
         self._ssh_retry_at = None
@@ -175,6 +176,12 @@ class ZverTBotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Classify HTTP tunnel failures by the connection phase."""
         name = type(error).__name__.lower()
         message = str(error).lower()
+        os_error = getattr(error, "os_error", None)
+        if isinstance(os_error, socket.gaierror) or (
+            getattr(os_error, "errno", None)
+            in {getattr(socket, "EAI_NONAME", -2), getattr(socket, "EAI_AGAIN", -3)}
+        ):
+            return "dns", "DNS_FAILED"
         if "dns" in name or "name or service not known" in message:
             return "dns", "DNS_FAILED"
         if "connector" in name or "connect call failed" in message:
@@ -218,19 +225,12 @@ class ZverTBotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self, error: str, *, stage: str | None = None, code: str | None = None
     ) -> None:
         self._connection_state = "failed"
-        safe_error = error
-        for secret in (
-            str(self.settings.get("host", "")),
-            str(self.settings.get("username", "")),
-            str(self.settings.get("key_path", "")),
-            str(self.status_url) if self.mode != MODE_SSH else "",
-        ):
-            if secret and secret not in {"", "None"}:
-                safe_error = safe_error.replace(secret, "[redacted]")
-        self._last_error = safe_error[:500]
         self._last_error_code = code or self._classify_error(error)
         self._last_error_stage = stage or "connection"
-        self._last_error_message = safe_error[:500]
+        # Never expose raw transport errors, URLs, hostnames or local paths.
+        safe_error = f"{self._last_error_stage} ({self._last_error_code})"
+        self._last_error = safe_error
+        self._last_error_message = safe_error
         self._last_failure = datetime.now(timezone.utc).isoformat()
         self._consecutive_failures += 1
 
