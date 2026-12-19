@@ -129,6 +129,10 @@ def test_config_entry_diagnostics_include_connection_state_without_error_text():
         "state": "paused",
         "last_success": "2026-09-16T20:00:00+00:00",
         "last_error_code": None,
+        "last_error_stage": None,
+        "last_failure": None,
+        "last_attempt": None,
+        "connection_host": "[REDACTED]",
         "consecutive_failures": 3,
         "next_retry": "2026-09-16T20:10:00+00:00",
     }
