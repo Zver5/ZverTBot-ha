@@ -50,6 +50,11 @@ class ZverTBotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._last_success: str | None = None
         self._last_error: str | None = None
         self._last_error_code: str | None = None
+        self._last_error_stage: str | None = None
+        self._last_error_message: str | None = None
+        self._last_failure: str | None = None
+        self._last_attempt: str | None = None
+        self._last_logged_error: tuple[str | None, str | None] | None = None
         self._consecutive_failures = 0
         self._last_refresh: datetime | None = None
         if self.mode == MODE_SSH:
@@ -67,6 +72,7 @@ class ZverTBotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
 
     async def _async_update_data(self) -> dict[str, Any]:
+        self._last_attempt = datetime.now(timezone.utc).isoformat()
         if self.mode == MODE_SSH:
             return await self._async_update_ssh()
         return await self._async_update_tunnel()
@@ -79,15 +85,12 @@ class ZverTBotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 response.raise_for_status()
                 data = await response.json(content_type=None)
         except (ClientError, TimeoutError, ValueError) as err:
-            self._mark_connection_failure(str(err))
-            _LOGGER.warning(
-                "VPS tunnel status request failed entry=%s code=%s error_type=%s: %s",
-                getattr(self.entry, "entry_id", "unknown"),
-                self._last_error_code,
-                type(err).__name__,
-                err,
-            )
-            raise UpdateFailed(f"Unable to read VPS status: {err}") from err
+            stage, code = self._classify_tunnel_error(err)
+            self._mark_connection_failure(str(err), stage=stage, code=code)
+            self._log_connection_failure(err)
+            raise UpdateFailed(
+                f"VPS tunnel request failed at {stage} ({code}): {err}"
+            ) from err
         try:
             result = self._validate(data)
         except UpdateFailed as err:
@@ -104,7 +107,11 @@ class ZverTBotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._connection_state = "paused"
             raise UpdateFailed(f"SSH reconnect paused for {remaining}s after failure")
         if self._ssh_client is None:
-            self._mark_connection_failure("SSH client is not configured")
+            self._mark_connection_failure(
+                "SSH client is not configured",
+                stage="configuration",
+                code="SSH_NOT_CONFIGURED",
+            )
             raise UpdateFailed("SSH client is not configured")
         try:
             data = await asyncio.to_thread(self._ssh_client.read)
@@ -113,13 +120,10 @@ class ZverTBotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._ssh_retry_at = datetime.now(timezone.utc) + timedelta(
                 seconds=DEFAULT_SSH_BACKOFF
             )
-            self._mark_connection_failure(str(err))
-            _LOGGER.warning(
-                "VPS SSH returned an invalid status response; code=%s error_type=%s: %s",
-                self._last_error_code,
-                type(err).__name__,
-                err,
+            self._mark_connection_failure(
+                str(err), stage="response", code="INVALID_RESPONSE"
             )
+            self._log_connection_failure(err)
             raise UpdateFailed(
                 f"VPS returned an invalid status response over SSH: {err}"
             ) from err
@@ -129,13 +133,12 @@ class ZverTBotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._ssh_retry_at = datetime.now(timezone.utc) + timedelta(
                 seconds=DEFAULT_SSH_BACKOFF
             )
-            self._mark_connection_failure(str(err))
-            _LOGGER.warning(
-                "VPS SSH connection failed; code=%s error_type=%s; backoff enabled: %s",
-                self._last_error_code,
-                type(err).__name__,
-                err,
+            self._mark_connection_failure(
+                str(err),
+                stage=getattr(err, "stage", "ssh"),
+                code=getattr(err, "code", None),
             )
+            self._log_connection_failure(err)
             raise UpdateFailed(
                 f"Unable to read VPS status over SSH: {err}"
             ) from err
@@ -158,11 +161,31 @@ class ZverTBotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._last_success = datetime.now(timezone.utc).isoformat()
         self._last_error = None
         self._last_error_code = None
+        self._last_error_stage = None
+        self._last_error_message = None
+        self._last_failure = None
+        self._last_logged_error = None
         self._consecutive_failures = 0
 
     @staticmethod
+    def _classify_tunnel_error(error: Exception) -> tuple[str, str]:
+        """Classify HTTP tunnel failures by the connection phase."""
+        name = type(error).__name__.lower()
+        message = str(error).lower()
+        if "dns" in name or "name or service not known" in message:
+            return "dns", "DNS_FAILED"
+        if "connector" in name or "connect call failed" in message:
+            return "tcp_connect", "TCP_CONNECT_FAILED"
+        if "timeout" in name or isinstance(error, TimeoutError):
+            return "http_request", "TIMEOUT"
+        status = getattr(error, "status", None)
+        if status:
+            return "http_response", f"HTTP_{status}"
+        return "http_request", "HTTP_REQUEST_FAILED"
+
+    @staticmethod
     def _classify_error(error: str) -> str:
-        """Map low-level connection errors to stable, user-facing categories."""
+        """Map low-level connection errors to stable categories."""
         message = error.lower()
         if "permission denied" in message or "authentication" in message:
             return "AUTH_FAILED"
@@ -178,11 +201,7 @@ class ZverTBotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return "TIMEOUT"
         if "ssh key not found" in message:
             return "SSH_KEY_NOT_FOUND"
-        if (
-            "invalid json" in message
-            or "invalid status response" in message
-            or "status response is invalid" in message
-        ):
+        if "invalid json" in message or "invalid status response" in message or "status response is invalid" in message:
             return "INVALID_RESPONSE"
         if "404" in message or "not found" in message:
             return "STATUS_ENDPOINT_NOT_FOUND"
@@ -190,11 +209,33 @@ class ZverTBotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return "SSH_NOT_CONFIGURED"
         return "CONNECTION_ERROR"
 
-    def _mark_connection_failure(self, error: str) -> None:
+    def _mark_connection_failure(
+        self, error: str, *, stage: str | None = None, code: str | None = None
+    ) -> None:
         self._connection_state = "failed"
         self._last_error = error
-        self._last_error_code = self._classify_error(error)
+        self._last_error_code = code or self._classify_error(error)
+        self._last_error_stage = stage or "connection"
+        self._last_error_message = error[:500]
+        self._last_failure = datetime.now(timezone.utc).isoformat()
         self._consecutive_failures += 1
+
+    def _log_connection_failure(self, error: Exception) -> None:
+        """Log new failure signatures and repeat only every fifth occurrence."""
+        signature = (self._last_error_stage, self._last_error_code)
+        if signature != self._last_logged_error or self._consecutive_failures % 5 == 0:
+            _LOGGER.warning(
+                "VPS connection failed entry=%s mode=%s stage=%s code=%s "
+                "failure_count=%s error_type=%s: %s",
+                getattr(self.entry, "entry_id", "unknown"),
+                self.mode,
+                self._last_error_stage,
+                self._last_error_code,
+                self._consecutive_failures,
+                type(error).__name__,
+                error,
+            )
+            self._last_logged_error = signature
 
     @property
     def connection_state(self) -> str:
@@ -214,6 +255,32 @@ class ZverTBotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     @property
     def last_error_code(self) -> str | None:
         return self._last_error_code
+
+    @property
+    def last_error_stage(self) -> str | None:
+        return self._last_error_stage
+
+    @property
+    def last_error_message(self) -> str | None:
+        return self._last_error_message
+
+    @property
+    def last_failure(self) -> str | None:
+        return self._last_failure
+
+    @property
+    def last_attempt(self) -> str | None:
+        return self._last_attempt
+
+    @property
+    def connection_host(self) -> str | None:
+        if self.mode == MODE_SSH:
+            return str(self.settings.get("host", "")) or None
+        from urllib.parse import urlparse
+        try:
+            return urlparse(str(self.status_url)).hostname
+        except ValueError:
+            return None
 
     @property
     def last_refresh(self) -> str | None:
