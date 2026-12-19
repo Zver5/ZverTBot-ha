@@ -94,7 +94,10 @@ class ZverTBotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         try:
             result = self._validate(data)
         except UpdateFailed as err:
-            self._mark_connection_failure(str(err))
+            self._mark_connection_failure(
+                str(err), stage="response", code="INVALID_RESPONSE"
+            )
+            self._log_connection_failure(err)
             raise
         self._mark_connection_success()
         self._mark_refresh()
