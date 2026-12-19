@@ -67,6 +67,29 @@ def test_ssh_command_uses_vps_status_endpoint():
     )
 
 
+def test_classify_ssh_errors_by_connection_stage():
+    module = load_module()
+    classify = module.SSHStatusClient._classify_ssh_error
+
+    assert classify("Could not resolve hostname vps", 255) == ("dns", "DNS_FAILED")
+    assert classify("connect to host vps port 22: Connection refused", 255) == (
+        "tcp_connect",
+        "CONNECTION_REFUSED",
+    )
+    assert classify("Host key verification failed.", 255) == (
+        "host_key",
+        "HOST_KEY_CHANGED",
+    )
+    assert classify("Permission denied (publickey).", 255) == (
+        "authentication",
+        "AUTH_FAILED",
+    )
+    assert classify("kex_exchange_identification: Connection closed", 255) == (
+        "ssh_handshake",
+        "SSH_HANDSHAKE_FAILED",
+    )
+
+
 def test_read_fails_when_ssh_key_is_missing(tmp_path):
     module = load_module()
 
