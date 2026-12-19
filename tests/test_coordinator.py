@@ -172,7 +172,9 @@ def test_connection_error_classification():
     assert classify("connect to host: Connection refused") == "CONNECTION_REFUSED"
     assert classify("Connection timed out") == "TIMEOUT"
     assert classify("No route to host") == "NETWORK_UNREACHABLE"
+    assert classify("SSH key not found: /config/ssh/key") == "SSH_KEY_NOT_FOUND"
     assert classify("VPS returned invalid JSON") == "INVALID_RESPONSE"
+    assert classify("VPS status response is invalid") == "INVALID_RESPONSE"
 
 
 def test_tunnel_success_marks_connection_connected(monkeypatch):
@@ -265,6 +267,7 @@ def test_tunnel_failures_increment_and_success_resets_counter():
     assert coordinator.connection_state == "connected"
     assert coordinator.consecutive_failures == 0
     assert coordinator.last_error is None
+    assert coordinator.last_error_code is None
     assert coordinator.last_success is not None
 
 
