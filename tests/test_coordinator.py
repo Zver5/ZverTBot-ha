@@ -163,6 +163,18 @@ def test_initial_connection_state_is_unknown():
     assert coordinator.next_retry is None
 
 
+def test_connection_error_classification():
+    module = load_module()
+    classify = module.ZverTBotCoordinator._classify_error
+
+    assert classify("Permission denied (publickey)") == "AUTH_FAILED"
+    assert classify("Host key verification failed.") == "HOST_KEY_CHANGED"
+    assert classify("connect to host: Connection refused") == "CONNECTION_REFUSED"
+    assert classify("Connection timed out") == "TIMEOUT"
+    assert classify("No route to host") == "NETWORK_UNREACHABLE"
+    assert classify("VPS returned invalid JSON") == "INVALID_RESPONSE"
+
+
 def test_tunnel_success_marks_connection_connected(monkeypatch):
     module = load_module()
     coordinator = make_coordinator(module)
