@@ -157,15 +157,12 @@ def test_read_logs_ssh_command_error(tmp_path, monkeypatch, caplog):
         try:
             client.read()
         except module.SSHStatusError as err:
-            assert "HOST_KEY_CHANGED" in str(err)
-            assert "Host key verification failed." not in str(err)
+            assert "Host key verification failed." in str(err)
         else:
             raise AssertionError("Expected SSHStatusError")
 
-    assert "VPS SSH status request failed" in caplog.text
-    assert "HOST_KEY_CHANGED" in caplog.text
-    assert "root@example" not in caplog.text
-    assert "Host key verification failed." not in caplog.text
+    assert "VPS SSH status request failed for root@example:22" in caplog.text
+    assert "Host key verification failed." in caplog.text
 
 
 def test_read_rejects_invalid_json(tmp_path, monkeypatch):

@@ -482,7 +482,6 @@ class ZverTBotVpsPanelV4 extends HTMLElement {
       tcp_connect: "TCP",
       host_key: "SSH host key",
       ssh_handshake: "SSH handshake",
-      ssh_transport: "SSH транспорт",
       authentication: "SSH авторизация",
       remote_command: "команда на VPS",
       local_precheck: "локальная проверка",

@@ -104,14 +104,19 @@ class SSHStatusClient:
             key = Path(self.key_path)
             if not key.is_file():
                 raise SSHStatusError(
-                    "SSH key not found",
+                    f"SSH key not found: {key}",
                     stage="local_precheck",
                     code="SSH_KEY_NOT_FOUND",
                 )
 
             command = self._ssh_command()
             started = time.monotonic()
-            _LOGGER.debug("Starting VPS SSH status request")
+            _LOGGER.debug(
+                "Starting VPS SSH status request to %s@%s:%s",
+                self.username,
+                self.host,
+                self.port,
+            )
             try:
                 result = subprocess.run(
                     command,
@@ -136,12 +141,12 @@ class SSHStatusClient:
             except Exception as err:
                 elapsed = time.monotonic() - started
                 _LOGGER.warning(
-                    "Unable to start VPS SSH client after %.2fs (%s)",
+                    "VPS SSH status request failed after %.2fs: %s",
                     elapsed,
-                    type(err).__name__,
+                    err,
                 )
                 raise SSHStatusError(
-                    f"Unable to start SSH client ({type(err).__name__})",
+                    f"Unable to start SSH client: {type(err).__name__}: {err}",
                     stage="local_precheck",
                     code="SSH_CLIENT_ERROR",
                 ) from err
@@ -155,15 +160,18 @@ class SSHStatusClient:
 
         if result.returncode != 0:
             error = (result.stderr or result.stdout).strip()
-            diagnostic = self._classify_ssh_error(error, result.returncode)
             _LOGGER.error(
-                "VPS SSH status request failed (exit code %s, stage=%s, code=%s)",
+                "VPS SSH status request failed for %s@%s:%s "
+                "(exit code %s): %s",
+                self.username,
+                self.host,
+                self.port,
                 result.returncode,
-                diagnostic[0],
-                diagnostic[1],
+                error or "unknown SSH error",
             )
+            diagnostic = self._classify_ssh_error(error, result.returncode)
             raise SSHStatusError(
-                f"SSH request failed ({diagnostic[1]})",
+                error or f"ssh exited with code {result.returncode}",
                 stage=diagnostic[0],
                 code=diagnostic[1],
             )

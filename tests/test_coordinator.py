@@ -318,12 +318,12 @@ def test_invalid_tunnel_payload_marks_connection_failed():
 
     coordinator.session = Session()
 
-    with pytest.raises(module.UpdateFailed, match="invalid"):
+    with pytest.raises(module.UpdateFailed, match="INVALID_RESPONSE"):
         asyncio.run(coordinator._async_update_tunnel())
 
     assert coordinator.connection_state == "failed"
     assert coordinator.consecutive_failures == 1
-    assert "invalid" in coordinator.last_error
+    assert coordinator.last_error == "response (INVALID_RESPONSE)"
 
 
 def test_ssh_failure_enters_backoff_and_sets_next_retry(monkeypatch):
@@ -335,7 +335,10 @@ def test_ssh_failure_enters_backoff_and_sets_next_retry(monkeypatch):
     class Client:
         def read(self):
             calls.append("read")
-            raise module.SSHStatusError("connection refused")
+            error = module.SSHStatusError("connection refused")
+            error.stage = "tcp_connect"
+            error.code = "TCP_CONNECT_FAILED"
+            raise error
 
         def close(self):
             calls.append("close")
@@ -419,12 +422,11 @@ def test_ssh_invalid_payload_marks_connection_failed():
 
     coordinator._ssh_client = Client()
 
-    with pytest.raises(module.UpdateFailed, match="invalid"):
+    with pytest.raises(module.UpdateFailed, match="invalid status response"):
         asyncio.run(coordinator._async_update_ssh())
 
     assert coordinator.connection_state == "failed"
-    assert coordinator.last_error is not None
-    assert "invalid" in coordinator.last_error
+    assert coordinator.last_error == "connection (INVALID_RESPONSE)"
     assert coordinator.consecutive_failures == 1
 
 

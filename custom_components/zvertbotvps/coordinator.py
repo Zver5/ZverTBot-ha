@@ -184,7 +184,12 @@ class ZverTBotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return "dns", "DNS_FAILED"
         if "dns" in name or "name or service not known" in message:
             return "dns", "DNS_FAILED"
-        if "connector" in name or "connect call failed" in message:
+        if (
+            "connector" in name
+            or "connect call failed" in message
+            or "connection refused" in message
+            or "connection reset" in message
+        ):
             return "tcp_connect", "TCP_CONNECT_FAILED"
         if isinstance(error, ValueError):
             return "response", "INVALID_RESPONSE"
