@@ -49,6 +49,7 @@ class ZverTBotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._connection_state = "unknown"
         self._last_success: str | None = None
         self._last_error: str | None = None
+        self._last_error_code: str | None = None
         self._consecutive_failures = 0
         self._last_refresh: datetime | None = None
         if self.mode == MODE_SSH:
@@ -80,9 +81,10 @@ class ZverTBotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         except (ClientError, TimeoutError, ValueError) as err:
             self._mark_connection_failure(str(err))
             _LOGGER.warning(
-                "VPS tunnel status request failed entry=%s url=%s: %s",
+                "VPS tunnel status request failed entry=%s code=%s error_type=%s: %s",
                 getattr(self.entry, "entry_id", "unknown"),
-                self.status_url,
+                self._last_error_code,
+                type(err).__name__,
                 err,
             )
             raise UpdateFailed(f"Unable to read VPS status: {err}") from err
@@ -126,7 +128,10 @@ class ZverTBotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
             self._mark_connection_failure(str(err))
             _LOGGER.warning(
-                "VPS SSH connection failed; backoff enabled: %s", err
+                "VPS SSH connection failed; code=%s error_type=%s; backoff enabled: %s",
+                self._last_error_code,
+                type(err).__name__,
+                err,
             )
             raise UpdateFailed(
                 f"Unable to read VPS status over SSH: {err}"
@@ -149,11 +154,37 @@ class ZverTBotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._connection_state = "connected"
         self._last_success = datetime.now(timezone.utc).isoformat()
         self._last_error = None
+        self._last_error_code = None
         self._consecutive_failures = 0
+
+    @staticmethod
+    def _classify_error(error: str) -> str:
+        """Map low-level connection errors to stable, user-facing categories."""
+        message = error.lower()
+        if "permission denied" in message or "authentication" in message:
+            return "AUTH_FAILED"
+        if "host key verification failed" in message or "remote host identification has changed" in message:
+            return "HOST_KEY_CHANGED"
+        if "connection refused" in message:
+            return "CONNECTION_REFUSED"
+        if "no route to host" in message or "network is unreachable" in message:
+            return "NETWORK_UNREACHABLE"
+        if any(value in message for value in ("name or service not known", "could not resolve", "temporary failure in name resolution")):
+            return "DNS_FAILED"
+        if "timed out" in message or "timeout" in message:
+            return "TIMEOUT"
+        if "invalid json" in message or "invalid status response" in message:
+            return "INVALID_RESPONSE"
+        if "404" in message or "not found" in message:
+            return "STATUS_ENDPOINT_NOT_FOUND"
+        if "ssh client is not configured" in message:
+            return "SSH_NOT_CONFIGURED"
+        return "CONNECTION_ERROR"
 
     def _mark_connection_failure(self, error: str) -> None:
         self._connection_state = "failed"
         self._last_error = error
+        self._last_error_code = self._classify_error(error)
         self._consecutive_failures += 1
 
     @property
@@ -170,6 +201,10 @@ class ZverTBotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     @property
     def last_error(self) -> str | None:
         return self._last_error
+
+    @property
+    def last_error_code(self) -> str | None:
+        return self._last_error_code
 
     @property
     def last_refresh(self) -> str | None:
