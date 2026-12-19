@@ -318,9 +318,10 @@ def test_invalid_tunnel_payload_marks_connection_failed():
 
     coordinator.session = Session()
 
-    with pytest.raises(module.UpdateFailed, match="INVALID_RESPONSE"):
+    with pytest.raises(module.UpdateFailed) as err:
         asyncio.run(coordinator._async_update_tunnel())
 
+    assert str(err.value) == "VPS status response is invalid"
     assert coordinator.connection_state == "failed"
     assert coordinator.consecutive_failures == 1
     assert coordinator.last_error == "response (INVALID_RESPONSE)"
@@ -422,9 +423,10 @@ def test_ssh_invalid_payload_marks_connection_failed():
 
     coordinator._ssh_client = Client()
 
-    with pytest.raises(module.UpdateFailed, match="invalid status response"):
+    with pytest.raises(module.UpdateFailed) as err:
         asyncio.run(coordinator._async_update_ssh())
 
+    assert str(err.value) == "VPS status response is invalid"
     assert coordinator.connection_state == "failed"
     assert coordinator.last_error == "connection (INVALID_RESPONSE)"
     assert coordinator.consecutive_failures == 1
