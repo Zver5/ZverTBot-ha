@@ -23,3 +23,23 @@ jobs:
       - uses: hacs/action@main
         with:
           category: integration
+
+  tests:
+    name: Python and dashboard tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+      - name: Install test dependencies
+        run: python -m pip install --upgrade pytest
+      - name: Run test suite
+        run: python -m pytest -q
+      - name: Compile Python modules
+        run: python -m compileall -q custom_components tests
+      - name: Validate dashboard JavaScript
+        run: node --check custom_components/zvertbotvps/static/zvertbot-panel-v4.js
