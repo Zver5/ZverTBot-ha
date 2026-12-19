@@ -218,10 +218,19 @@ class ZverTBotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self, error: str, *, stage: str | None = None, code: str | None = None
     ) -> None:
         self._connection_state = "failed"
-        self._last_error = error
+        safe_error = error
+        for secret in (
+            str(self.settings.get("host", "")),
+            str(self.settings.get("username", "")),
+            str(self.settings.get("key_path", "")),
+            str(self.status_url) if self.mode != MODE_SSH else "",
+        ):
+            if secret and secret not in {"", "None"}:
+                safe_error = safe_error.replace(secret, "[redacted]")
+        self._last_error = safe_error[:500]
         self._last_error_code = code or self._classify_error(error)
         self._last_error_stage = stage or "connection"
-        self._last_error_message = error[:500]
+        self._last_error_message = safe_error[:500]
         self._last_failure = datetime.now(timezone.utc).isoformat()
         self._consecutive_failures += 1
 
@@ -238,7 +247,7 @@ class ZverTBotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 self._last_error_code,
                 self._consecutive_failures,
                 type(error).__name__,
-                error,
+                self._last_error_message,
             )
             self._last_logged_error = signature
 
