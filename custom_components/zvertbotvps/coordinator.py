@@ -115,7 +115,10 @@ class ZverTBotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
             self._mark_connection_failure(str(err))
             _LOGGER.warning(
-                "VPS SSH returned an invalid status response: %s", err
+                "VPS SSH returned an invalid status response; code=%s error_type=%s: %s",
+                self._last_error_code,
+                type(err).__name__,
+                err,
             )
             raise UpdateFailed(
                 f"VPS returned an invalid status response over SSH: {err}"
