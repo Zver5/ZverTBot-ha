@@ -176,7 +176,13 @@ class ZverTBotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return "DNS_FAILED"
         if "timed out" in message or "timeout" in message:
             return "TIMEOUT"
-        if "invalid json" in message or "invalid status response" in message:
+        if "ssh key not found" in message:
+            return "SSH_KEY_NOT_FOUND"
+        if (
+            "invalid json" in message
+            or "invalid status response" in message
+            or "status response is invalid" in message
+        ):
             return "INVALID_RESPONSE"
         if "404" in message or "not found" in message:
             return "STATUS_ENDPOINT_NOT_FOUND"
