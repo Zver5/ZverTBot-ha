@@ -190,7 +190,7 @@ def test_tunnel_error_records_stage_code_and_failure_timestamp():
     coordinator.session = Session()
 
     with pytest.raises(module.UpdateFailed):
-        asyncio.run(coordinator._async_update_tunnel())
+        asyncio.run(coordinator._async_update_data())
 
     assert coordinator.last_error_stage == "tcp_connect"
     assert coordinator.last_error_code == "TCP_CONNECT_FAILED"
