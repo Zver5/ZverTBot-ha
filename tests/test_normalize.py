@@ -156,6 +156,7 @@ def test_normalize_status_handles_malformed_naiveproxy_users_collection():
     assert string_users["naiveproxy"]["users"] == []
     assert numeric_users["naiveproxy"]["users"] == []
 
+
 def test_normalize_status_is_idempotent_for_naiveproxy_users():
     raw = {
         "server": {"ip": "192.0.2.1"},
@@ -172,3 +173,49 @@ def test_normalize_status_is_idempotent_for_naiveproxy_users():
     assert once["naiveproxy"]["users"] == expected
     assert twice["naiveproxy"]["users"] == expected
     assert "password" not in str(twice["naiveproxy"])
+
+
+def test_normalize_status_preserves_naiveproxy_per_client_activity():
+    clients = [
+        {
+            "name": "alice",
+            "online": True,
+            "hs": "active",
+            "ip": "192.0.2.10",
+            "last_ip": "192.0.2.10",
+            "last_seen": "2026-12-22 15:30:00",
+            "geoip": {"country": "DE", "city": "Frankfurt"},
+        },
+        {
+            "name": "bob",
+            "online": False,
+            "hs": "offline",
+            "ip": "",
+            "last_ip": "198.51.100.20",
+            "last_seen": "2026-12-22 14:10:00",
+            "geoip": {"country": "US", "city": "Chicago"},
+        },
+    ]
+    raw = {
+        "naiveproxy": {
+            "port": 443,
+            "tls": True,
+            "status": 1,
+            "users_count": 2,
+            "users": ["alice", "bob"],
+            "clients": clients,
+            "activity_mode": "recent_request_5m",
+            "traffic_supported": False,
+        }
+    }
+
+    data = normalize_status(raw)
+    naive = data["naiveproxy"]
+
+    assert naive["clients"] == clients
+    assert naive["clients"][0]["last_ip"] == "192.0.2.10"
+    assert naive["clients"][0]["last_seen"] == "2026-12-22 15:30:00"
+    assert naive["clients"][0]["geoip"]["city"] == "Frankfurt"
+    assert naive["clients"][1]["online"] is False
+    assert naive["activity_mode"] == "recent_request_5m"
+    assert naive["traffic_supported"] is False
