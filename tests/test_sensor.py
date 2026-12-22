@@ -131,6 +131,7 @@ def test_all_stats_attributes_exclude_large_duplicate_collections():
             "backup": {},
             "fail2ban": {},
             "connections": [],
+            "naiveproxy": {"port": 8443, "tls": True, "status": 1, "users": [{"name": "alice"}]},
             "awg": {
                 "clients": [{"name": "Valya", "ip": "10.66.66.4", "total": "68.70 GB"}],
             },
@@ -158,6 +159,8 @@ def test_all_stats_attributes_exclude_large_duplicate_collections():
     assert "awg" not in attrs
     assert "xray" not in attrs
     assert "hysteria" not in attrs
+    assert attrs["naiveproxy"] == {"port": 8443, "tls": True, "status": 1}
+    assert "users" not in attrs["naiveproxy"]
 
 
 
@@ -296,3 +299,42 @@ def test_ssh_key_sensor_attributes_do_not_access_filesystem():
     assert attributes["key_status"] == "найден"
     assert attributes["fingerprint"] == "SHA256:test"
     assert attributes["path"] == "/this/path/must/not/be/accessed"
+
+
+def test_naiveproxy_sensor_exposes_users_and_service_metadata_without_secrets():
+    module = load_sensor_module()
+
+    class Entry:
+        entry_id = "test-entry"
+
+    class Coordinator:
+        entry = Entry()
+        data = {
+            "naiveproxy": {
+                "port": 443,
+                "tls": True,
+                "status": 1,
+                "users": [{"name": "alice"}, {"name": "bob"}],
+                "clients": [
+                    {"name": "alice", "online": True, "geoip": {"city": "Helsinki"}}
+                ],
+                "traffic_supported": False,
+            }
+        }
+
+    sensor = object.__new__(module.VPSNaiveProxyClientsSensor)
+    sensor.coordinator = Coordinator()
+
+    assert sensor.native_value == 2
+    attrs = sensor.extra_state_attributes
+    assert attrs["users"] == [{"name": "alice"}, {"name": "bob"}]
+    assert attrs["clients"] == [
+        {"name": "alice", "online": True, "geoip": {"city": "Helsinki"}}
+    ]
+    assert attrs["zvertbot_entry_id"] == "test-entry"
+    assert attrs["zvertbot_role"] == "naiveproxy_clients"
+    assert attrs["port"] == 443
+    assert attrs["tls"] is True
+    assert attrs["status"] == 1
+    assert attrs["traffic_supported"] is False
+    assert "password" not in str(attrs).lower()

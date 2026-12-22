@@ -17,6 +17,17 @@ def test_dashboard_uses_assigned_awg_ip_not_public_endpoint():
     assert '"<th>Внешний IP</th>"' in panel
 
 
+def test_dashboard_renders_naiveproxy_clients_from_dedicated_sensor():
+    panel = (INTEGRATION / "static" / "zvertbot-panel-v4.js").read_text(
+        encoding="utf-8"
+    )
+
+    assert 'naiveproxy: findByRole("sensor", "naiveproxy_clients")' in panel
+    assert 'server.naiveproxy?.attributes?.clients || []' in panel
+    assert '<h2>NaiveProxy — клиенты</h2>' in panel
+    assert 'this._clients(naiveproxyClients, "naiveproxy")' in panel
+
+
 def test_only_v4_dashboard_is_registered_and_legacy_asset_is_removed():
     setup = (INTEGRATION / "__init__.py").read_text(encoding="utf-8")
 

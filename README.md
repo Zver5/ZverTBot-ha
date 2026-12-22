@@ -56,6 +56,7 @@ ZverTBot-ha предоставляет Home Assistant доступ к данны
 * активные туннели;
 * клиенты AmneziaWG;
 * клиенты Xray / VLESS;
+* пользователи NaiveProxy, порт, TLS и состояние службы;
 * статус и трафик клиентов через агрегированные AWG/Xray-сущности;
 * GeoIP-информация.
 
@@ -76,29 +77,9 @@ ZverTBot-ha предоставляет Home Assistant доступ к данны
 
 # Как это работает
 
-```text
-┌──────────────────────────┐
-│      Home Assistant      │
-│                          │
-│  ZverTBot-ha             │
-│  Dashboard               │
-│  Automations             │
-└────────────┬─────────────┘
-             │
-             │ SSH
-             │
-             ▼
-┌──────────────────────────┐
-│           VPS            │
-│                          │
-│  ZverTBot                │
-│  VPS statistics          │
-│  Xray                    │
-│  AmneziaWG               │
-│  Fail2Ban                │
-│  Backup                  │
-└──────────────────────────┘
-```
+![Архитектура ZverTBot-ha](docs/images/arch.png)
+
+[Открыть архитектурную схему в полном размере](docs/images/arch.png)
 
 При прямом подключении интеграция устанавливает SSH-соединение с VPS.
 
@@ -316,6 +297,7 @@ custom_components/zvertbotvps
 
 ```text
 binary_sensor.zvertbot_vps_service_xray
+binary_sensor.zvertbot_vps_service_naiveproxy
 binary_sensor.zvertbot_vps_service_zvertbot
 binary_sensor.zvertbot_vps_service_awg_quick_awg0
 binary_sensor.zvertbot_vps_service_stats_http
@@ -335,6 +317,8 @@ binary_sensor.zvertbot_vps_service_fail2ban
 * оператор / ISP;
 * приблизительное местоположение для мобильных подключений.
 
+Для NaiveProxy список имён пользователей, порт, TLS и состояние службы доступны в attributes `sensor.zvertbot_vps_naiveproxy_clients`. Индивидуальные счётчики трафика NaiveProxy не предоставляются серверным API и поэтому не отображаются. Пароли пользователей не передаются в Home Assistant.
+
 Отдельные Home Assistant-сущности для каждого клиента не создаются. Это предотвращает накопление устаревших (zombie) entities при изменении списка клиентов.
 
 ## Основные сущности
@@ -350,6 +334,7 @@ binary_sensor.zvertbot_vps_service_fail2ban
 | `sensor.zvertbot_vps_status_age`       | Возраст данных              |
 | `sensor.zvertbot_vps_awg_clients`      | Клиенты AmneziaWG           |
 | `sensor.zvertbot_vps_xray_clients`     | Клиенты Xray / VLESS        |
+| `sensor.zvertbot_vps_naiveproxy_clients` | Пользователи NaiveProxy     |
 
 ---
 
@@ -581,7 +566,7 @@ git diff --check
 
 # Версия
 
-Текущая версия интеграции: **1.3.6**.
+Текущая версия интеграции: **1.3.7**.
 
 
 История изменений находится в [`CHANGELOG.md`](CHANGELOG.md).
