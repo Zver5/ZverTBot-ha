@@ -40,9 +40,12 @@ def normalize_status(raw: dict[str, Any]) -> dict[str, Any]:
     awg["clients"] = _list(awg.get("clients"))
     xray["clients"] = _list(xray.get("clients"))
     hysteria["clients"] = _list(hysteria.get("clients"))
+    naiveproxy_users = naiveproxy.get("users", [])
+    if not isinstance(naiveproxy_users, list):
+        naiveproxy_users = []
     naiveproxy["users"] = [
-        {"name": str(name)}
-        for name in naiveproxy.get("users", [])
+        {"name": name}
+        for name in naiveproxy_users
         if isinstance(name, str) and name
     ]
 
