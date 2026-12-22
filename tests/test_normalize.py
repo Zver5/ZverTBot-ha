@@ -140,5 +140,7 @@ def test_normalize_status_rejects_non_string_naiveproxy_user_names():
 
 
 def test_normalize_status_handles_malformed_naiveproxy_users_collection():
-    assert normalize_status({"naiveproxy": {"users": "alice"}})["naiveproxy"]["users"] == []
-    assert normalize_status({"naiveproxy": {"users": 42}})["naiveproxy"]["users"] == []
+    string_users = normalize_status({"naiveproxy": {"users": "alice"}})
+    numeric_users = normalize_status({"naiveproxy": {"users": 42}})
+    assert string_users["naiveproxy"]["users"] == []
+    assert numeric_users["naiveproxy"]["users"] == []
