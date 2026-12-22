@@ -56,6 +56,7 @@ ZverTBot-ha предоставляет Home Assistant доступ к данны
 * активные туннели;
 * клиенты AmneziaWG;
 * клиенты Xray / VLESS;
+* пользователи NaiveProxy, порт, TLS и состояние службы;
 * статус и трафик клиентов через агрегированные AWG/Xray-сущности;
 * GeoIP-информация.
 
@@ -335,6 +336,8 @@ binary_sensor.zvertbot_vps_service_fail2ban
 * оператор / ISP;
 * приблизительное местоположение для мобильных подключений.
 
+Для NaiveProxy список имён пользователей, порт, TLS и состояние службы доступны в attributes `sensor.zvertbot_vps_naiveproxy_clients`. Индивидуальные счётчики трафика NaiveProxy не предоставляются серверным API и поэтому не отображаются. Пароли пользователей не передаются в Home Assistant.
+
 Отдельные Home Assistant-сущности для каждого клиента не создаются. Это предотвращает накопление устаревших (zombie) entities при изменении списка клиентов.
 
 ## Основные сущности
@@ -349,7 +352,7 @@ binary_sensor.zvertbot_vps_service_fail2ban
 | `sensor.zvertbot_vps_stats_last_check` | Время последнего обновления |
 | `sensor.zvertbot_vps_status_age`       | Возраст данных              |
 | `sensor.zvertbot_vps_awg_clients`      | Клиенты AmneziaWG           |
-| `sensor.zvertbot_vps_xray_clients`     | Клиенты Xray / VLESS        |
+| `sensor.zvertbot_vps_xray_clients`     | Клиенты Xray / VLESS        |\n| `sensor.zvertbot_vps_naiveproxy_clients` | Пользователи NaiveProxy   |
 
 ---
 
