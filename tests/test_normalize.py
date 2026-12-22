@@ -1,7 +1,6 @@
 import importlib.util
 from pathlib import Path
 
-
 _MODULE_PATH = Path(__file__).parents[1] / "custom_components" / "zvertbotvps" / "normalize.py"
 _SPEC = importlib.util.spec_from_file_location("zvertbotvps_normalize", _MODULE_PATH)
 _MODULE = importlib.util.module_from_spec(_SPEC)
@@ -131,12 +130,24 @@ def test_normalize_status_preserves_safe_naiveproxy_user_names():
     assert data["naiveproxy"]["traffic_supported"] is False
 
 
-def test_normalize_status_rejects_non_string_naiveproxy_user_names():
+def test_normalize_status_accepts_normalized_user_names_without_extra_fields():
     data = normalize_status({
-        "naiveproxy": {"users": ["alice", None, {"name": "secret"}]}
+        "naiveproxy": {
+            "users": [
+                "alice",
+                None,
+                {"name": "bob", "password": "must-not-leak"},
+                {"password": "must-not-leak"},
+            ],
+            "password": "must-not-leak",
+        }
     })
 
-    assert data["naiveproxy"]["users"] == [{"name": "alice"}]
+    assert data["naiveproxy"]["users"] == [
+        {"name": "alice"},
+        {"name": "bob"},
+    ]
+    assert "password" not in str(data["naiveproxy"])
 
 
 def test_normalize_status_handles_malformed_naiveproxy_users_collection():
@@ -144,3 +155,20 @@ def test_normalize_status_handles_malformed_naiveproxy_users_collection():
     numeric_users = normalize_status({"naiveproxy": {"users": 42}})
     assert string_users["naiveproxy"]["users"] == []
     assert numeric_users["naiveproxy"]["users"] == []
+
+def test_normalize_status_is_idempotent_for_naiveproxy_users():
+    raw = {
+        "server": {"ip": "192.0.2.1"},
+        "naiveproxy": {
+            "users": ["NaiveProxy", "Tes2453"],
+            "password": "must-not-leak",
+        },
+    }
+
+    once = normalize_status(raw)
+    twice = normalize_status(once)
+
+    expected = [{"name": "NaiveProxy"}, {"name": "Tes2453"}]
+    assert once["naiveproxy"]["users"] == expected
+    assert twice["naiveproxy"]["users"] == expected
+    assert "password" not in str(twice["naiveproxy"])

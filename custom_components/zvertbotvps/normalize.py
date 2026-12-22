@@ -27,7 +27,12 @@ def normalize_status(raw: dict[str, Any]) -> dict[str, Any]:
     awg = _dict(data.get("awg"))
     xray = _dict(data.get("xray"))
     hysteria = _dict(data.get("hysteria"))
-    naiveproxy = _dict(data.get("naiveproxy"))
+    naiveproxy_raw = _dict(data.get("naiveproxy"))
+    naiveproxy = {
+        key: naiveproxy_raw[key]
+        for key in ("port", "tls", "status", "users_count", "users", "traffic_supported")
+        if key in naiveproxy_raw
+    }
 
     # Accept the transitional flat form as well.
     if not awg and isinstance(data.get("awg_clients"), list):
@@ -43,11 +48,16 @@ def normalize_status(raw: dict[str, Any]) -> dict[str, Any]:
     naiveproxy_users = naiveproxy.get("users", [])
     if not isinstance(naiveproxy_users, list):
         naiveproxy_users = []
-    naiveproxy["users"] = [
-        {"name": name}
-        for name in naiveproxy_users
-        if isinstance(name, str) and name
-    ]
+
+    safe_users = []
+    for user in naiveproxy_users:
+        if isinstance(user, str) and user:
+            safe_users.append({"name": user})
+        elif isinstance(user, dict):
+            name = user.get("name")
+            if isinstance(name, str) and name:
+                safe_users.append({"name": name})
+    naiveproxy["users"] = safe_users
 
     # The dashboard expects `peers` to contain the complete AWG client
     # presentation data. Some payloads provide peers and the enriched client
