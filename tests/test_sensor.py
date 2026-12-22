@@ -315,6 +315,9 @@ def test_naiveproxy_sensor_exposes_users_and_service_metadata_without_secrets():
                 "tls": True,
                 "status": 1,
                 "users": [{"name": "alice"}, {"name": "bob"}],
+                "clients": [
+                    {"name": "alice", "online": True, "geoip": {"city": "Helsinki"}}
+                ],
                 "traffic_supported": False,
             }
         }
@@ -325,6 +328,11 @@ def test_naiveproxy_sensor_exposes_users_and_service_metadata_without_secrets():
     assert sensor.native_value == 2
     attrs = sensor.extra_state_attributes
     assert attrs["users"] == [{"name": "alice"}, {"name": "bob"}]
+    assert attrs["clients"] == [
+        {"name": "alice", "online": True, "geoip": {"city": "Helsinki"}}
+    ]
+    assert attrs["zvertbot_entry_id"] == "test-entry"
+    assert attrs["zvertbot_role"] == "naiveproxy_clients"
     assert attrs["port"] == 443
     assert attrs["tls"] is True
     assert attrs["status"] == 1
