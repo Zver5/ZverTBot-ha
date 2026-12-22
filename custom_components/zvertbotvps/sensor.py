@@ -99,6 +99,7 @@ async def async_setup_entry(
         VPSAWGClientsSensor(coordinator),
         VPSXrayClientsSensor(coordinator),
         VPSHysteriaClientsSensor(coordinator),
+        VPSNaiveProxyClientsSensor(coordinator),
         VPSVPNTrafficSensor(coordinator),
         VPSBackupSensor(coordinator),
         VPSBackupLastSensor(coordinator),
@@ -184,6 +185,11 @@ class VPSAllStatsSensor(VPSBaseEntity):
             "services": data.get("services", {}),
             "backup": data.get("backup", {}),
             "fail2ban": data.get("fail2ban", {}),
+            "naiveproxy": {
+                key: value
+                for key, value in data.get("naiveproxy", {}).items()
+                if key != "users"
+            },
             "connections": data.get("connections", []),
             "updated_at": data.get("updated_at"),
         }
@@ -240,6 +246,34 @@ class VPSXrayClientsSensor(_CountSensor):
 class VPSHysteriaClientsSensor(_CountSensor):
     collection_key = "hysteria"
     label = "VPS Hysteria Clients"
+
+
+class VPSNaiveProxyClientsSensor(VPSBaseEntity):
+    """NaiveProxy account count and safe account/service metadata."""
+
+    _attr_name = "VPS NaiveProxy Clients"
+
+    def __init__(self, coordinator):
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.entry.entry_id}_naiveproxy_clients"
+
+    @property
+    def native_value(self):
+        naive = self.coordinator.data.get("naiveproxy", {})
+        return len(naive.get("users", [])) if isinstance(naive, dict) else 0
+
+    @property
+    def extra_state_attributes(self):
+        naive = self.coordinator.data.get("naiveproxy", {})
+        if not isinstance(naive, dict):
+            return {"users": [], "traffic_supported": False}
+        return {
+            "users": naive.get("users", []),
+            "port": naive.get("port"),
+            "tls": naive.get("tls"),
+            "status": naive.get("status"),
+            "traffic_supported": False,
+        }
 
 
 class VPSVPNTrafficSensor(VPSBaseEntity):
