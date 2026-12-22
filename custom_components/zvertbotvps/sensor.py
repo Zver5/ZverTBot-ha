@@ -268,6 +268,10 @@ class VPSNaiveProxyClientsSensor(VPSBaseEntity):
         if not isinstance(naive, dict):
             return {"users": [], "traffic_supported": False}
         return {
+            "zvertbot_entry_id": getattr(
+                getattr(self.coordinator, "entry", None), "entry_id", None
+            ),
+            "zvertbot_role": "naiveproxy_clients",
             "users": naive.get("users", []),
             "clients": naive.get("clients", []),
             "activity_mode": naive.get("activity_mode"),
