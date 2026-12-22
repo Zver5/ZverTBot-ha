@@ -353,7 +353,8 @@ binary_sensor.zvertbot_vps_service_fail2ban
 | `sensor.zvertbot_vps_stats_last_check` | Время последнего обновления |
 | `sensor.zvertbot_vps_status_age`       | Возраст данных              |
 | `sensor.zvertbot_vps_awg_clients`      | Клиенты AmneziaWG           |
-| `sensor.zvertbot_vps_xray_clients`     | Клиенты Xray / VLESS        |\n| `sensor.zvertbot_vps_naiveproxy_clients` | Пользователи NaiveProxy   |
+| `sensor.zvertbot_vps_xray_clients`     | Клиенты Xray / VLESS        |
+| `sensor.zvertbot_vps_naiveproxy_clients` | Пользователи NaiveProxy     |
 
 ---
 
