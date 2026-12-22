@@ -269,10 +269,12 @@ class VPSNaiveProxyClientsSensor(VPSBaseEntity):
             return {"users": [], "traffic_supported": False}
         return {
             "users": naive.get("users", []),
+            "clients": naive.get("clients", []),
+            "activity_mode": naive.get("activity_mode"),
             "port": naive.get("port"),
             "tls": naive.get("tls"),
             "status": naive.get("status"),
-            "traffic_supported": False,
+            "traffic_supported": naive.get("traffic_supported", False),
         }
 
 
