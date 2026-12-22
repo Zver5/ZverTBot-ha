@@ -30,7 +30,16 @@ def normalize_status(raw: dict[str, Any]) -> dict[str, Any]:
     naiveproxy_raw = _dict(data.get("naiveproxy"))
     naiveproxy = {
         key: naiveproxy_raw[key]
-        for key in ("port", "tls", "status", "users_count", "users", "traffic_supported")
+        for key in (
+            "port",
+            "tls",
+            "status",
+            "users_count",
+            "users",
+            "clients",
+            "activity_mode",
+            "traffic_supported",
+        )
         if key in naiveproxy_raw
     }
 
@@ -45,6 +54,7 @@ def normalize_status(raw: dict[str, Any]) -> dict[str, Any]:
     awg["clients"] = _list(awg.get("clients"))
     xray["clients"] = _list(xray.get("clients"))
     hysteria["clients"] = _list(hysteria.get("clients"))
+    naiveproxy["clients"] = _list(naiveproxy.get("clients"))
     naiveproxy_users = naiveproxy.get("users", [])
     if not isinstance(naiveproxy_users, list):
         naiveproxy_users = []
