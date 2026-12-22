@@ -131,6 +131,7 @@ def test_all_stats_attributes_exclude_large_duplicate_collections():
             "backup": {},
             "fail2ban": {},
             "connections": [],
+            "naiveproxy": {"port": 8443, "tls": True, "status": 1, "users": [{"name": "alice"}]},
             "awg": {
                 "clients": [{"name": "Valya", "ip": "10.66.66.4", "total": "68.70 GB"}],
             },
@@ -158,6 +159,8 @@ def test_all_stats_attributes_exclude_large_duplicate_collections():
     assert "awg" not in attrs
     assert "xray" not in attrs
     assert "hysteria" not in attrs
+    assert attrs["naiveproxy"] == {"port": 8443, "tls": True, "status": 1}
+    assert "users" not in attrs["naiveproxy"]
 
 
 
