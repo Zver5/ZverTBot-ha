@@ -46,6 +46,7 @@ class ZverTBotVpsPanelV4 extends HTMLElement {
         awg: findByRole("sensor", "awg_clients"),
         xray: findByRole("sensor", "xray_clients"),
         hysteria: findByRole("sensor", "hysteria_clients"),
+        naiveproxy: findByRole("sensor", "naiveproxy_clients"),
         connection: findByRole("binary_sensor", "connection"),
         connectionState: findByRole("sensor", "connection_state"),
         refreshButton: findByRole("button", "refresh"),
@@ -145,6 +146,9 @@ class ZverTBotVpsPanelV4 extends HTMLElement {
     const hysteriaClients =
       server.hysteria?.attributes?.clients || [];
 
+    const naiveproxyClients =
+      server.naiveproxy?.attributes?.clients || [];
+
     return `
       <article class="vps">
         <div class="vps-header">
@@ -205,6 +209,11 @@ class ZverTBotVpsPanelV4 extends HTMLElement {
         <section class="section">
           <h2>Hysteria — клиенты</h2>
           ${this._clients(hysteriaClients, "hysteria")}
+        </section>
+
+        <section class="section">
+          <h2>NaiveProxy — клиенты</h2>
+          ${this._clients(naiveproxyClients, "naiveproxy")}
         </section>
       </article>
     `;
