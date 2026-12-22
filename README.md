@@ -317,6 +317,7 @@ custom_components/zvertbotvps
 
 ```text
 binary_sensor.zvertbot_vps_service_xray
+binary_sensor.zvertbot_vps_service_naiveproxy
 binary_sensor.zvertbot_vps_service_zvertbot
 binary_sensor.zvertbot_vps_service_awg_quick_awg0
 binary_sensor.zvertbot_vps_service_stats_http
