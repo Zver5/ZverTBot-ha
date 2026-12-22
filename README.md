@@ -77,29 +77,9 @@ ZverTBot-ha предоставляет Home Assistant доступ к данны
 
 # Как это работает
 
-```text
-┌──────────────────────────┐
-│      Home Assistant      │
-│                          │
-│  ZverTBot-ha             │
-│  Dashboard               │
-│  Automations             │
-└────────────┬─────────────┘
-             │
-             │ SSH
-             │
-             ▼
-┌──────────────────────────┐
-│           VPS            │
-│                          │
-│  ZverTBot                │
-│  VPS statistics          │
-│  Xray                    │
-│  AmneziaWG               │
-│  Fail2Ban                │
-│  Backup                  │
-└──────────────────────────┘
-```
+![Архитектура ZverTBot-ha](docs/images/arch.png)
+
+[Открыть архитектурную схему в полном размере](docs/images/arch.png)
 
 При прямом подключении интеграция устанавливает SSH-соединение с VPS.
 
