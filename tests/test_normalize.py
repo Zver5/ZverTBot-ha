@@ -108,3 +108,32 @@ def test_normalize_status_preserves_updated_at_without_legacy_aliases():
     assert data["updated_at"] == "2026-09-12T10:00:00+03:00"
     assert "vps_stats_last_check" not in data
     assert "check_timestamp" not in data
+
+
+def test_normalize_status_preserves_safe_naiveproxy_user_names():
+    data = normalize_status({
+        "naiveproxy": {
+            "port": 443,
+            "tls": True,
+            "status": 1,
+            "users_count": 2,
+            "users": ["alice", "bob_2"],
+            "traffic_supported": False,
+        }
+    })
+
+    assert data["naiveproxy"]["users"] == [
+        {"name": "alice"},
+        {"name": "bob_2"},
+    ]
+    assert data["naiveproxy"]["port"] == 443
+    assert data["naiveproxy"]["tls"] is True
+    assert data["naiveproxy"]["traffic_supported"] is False
+
+
+def test_normalize_status_rejects_non_string_naiveproxy_user_names():
+    data = normalize_status({
+        "naiveproxy": {"users": ["alice", None, {"name": "secret"}]}
+    })
+
+    assert data["naiveproxy"]["users"] == [{"name": "alice"}]
