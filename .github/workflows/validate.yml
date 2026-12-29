@@ -38,7 +38,7 @@ jobs:
       - name: Install test dependencies
         run: python -m pip install --upgrade pytest pytest-homeassistant-custom-component
       - name: Run Home Assistant runtime tests
-        run: python -m pytest -q tests/test_homeassistant_runtime.py
+        run: python -m pytest -q -o asyncio_mode=auto tests/test_homeassistant_runtime.py
       - name: Run test suite
         run: python -m pytest -q
       - name: Compile Python modules
