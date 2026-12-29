@@ -40,7 +40,9 @@ jobs:
       - name: Run Home Assistant runtime tests
         run: python -m pytest -q -o asyncio_mode=auto tests/test_homeassistant_runtime.py
       - name: Run test suite
-        run: python -m pytest -q
+        env:
+          PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
+        run: python -m pytest -q -p pytest_asyncio.plugin
       - name: Compile Python modules
         run: python -m compileall -q custom_components tests
       - name: Validate dashboard JavaScript
