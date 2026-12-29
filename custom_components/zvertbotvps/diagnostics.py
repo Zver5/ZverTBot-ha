@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import Any
 
@@ -9,14 +10,27 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .const import DOMAIN
 
-_REDACT_KEYS = {
+
+_SENSITIVE_KEY_PARTS = (
+    "password",
+    "passwd",
+    "token",
+    "secret",
+    "private",
+    "credential",
+    "authorization",
+    "auth",
+    "psk",
+    "uuid",
+    "key",
+)
+
+_SENSITIVE_KEYS = {
     "host",
     "ip",
     "last_ip",
     "endpoint",
     "server_ip",
-    "uuid",
-    "id",
     "public_key",
     "key_path",
     "status_url",
@@ -28,17 +42,27 @@ _REDACT_KEYS = {
     "geo",
     "city",
     "isp",
+    "fingerprint",
+    "connection_host",
 }
 
-_PRIVATE_DATA_KEYS = {"awg", "xray", "connections"}
+
+def _is_sensitive_key(key: Any) -> bool:
+    normalized = re.sub(r"[^a-z0-9]+", "_", str(key).lower()).strip("_")
+    return (
+        normalized in _SENSITIVE_KEYS
+        or normalized.endswith("_name")
+        or any(part in normalized for part in _SENSITIVE_KEY_PARTS)
+    )
 
 
 def _redact(value: Any) -> Any:
+    """Recursively redact personal data and credential-like fields."""
     if isinstance(value, Mapping):
         return {
             key: (
                 "**REDACTED**"
-                if str(key).lower() in _REDACT_KEYS
+                if _is_sensitive_key(key)
                 else _redact(item)
             )
             for key, item in value.items()
@@ -53,7 +77,7 @@ def _redact(value: Any) -> Any:
 async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: ConfigEntry
 ) -> dict[str, Any]:
-    """Return redacted diagnostics for a ZverTBot VPS entry."""
+    """Return connection diagnostics without exporting VPS payload data."""
     coordinator: DataUpdateCoordinator | None = hass.data.get(DOMAIN, {}).get(
         entry.entry_id
     )
@@ -70,16 +94,6 @@ async def async_get_config_entry_diagnostics(
     if coordinator is None:
         result["coordinator"] = None
         return result
-
-    coordinator_data = coordinator.data
-    if isinstance(coordinator_data, Mapping):
-        safe_data = {
-            key: value
-            for key, value in coordinator_data.items()
-            if str(key).lower() not in _PRIVATE_DATA_KEYS
-        }
-    else:
-        safe_data = {}
 
     result["coordinator"] = {
         "mode": getattr(coordinator, "mode", None),
@@ -102,7 +116,9 @@ async def async_get_config_entry_diagnostics(
             ),
             "next_retry": getattr(coordinator, "next_retry", None),
         },
-        "data": _redact(safe_data),
+        # The VPS payload contains client identities, network metadata and
+        # service-specific fields whose schema can evolve. Do not export it.
+        "data": None,
     }
 
     return result
