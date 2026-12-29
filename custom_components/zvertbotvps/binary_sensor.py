@@ -27,6 +27,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
 class VPSConnectionBinarySensor(
     CoordinatorEntity[ZverTBotCoordinator], BinarySensorEntity
 ):
+    """Connection diagnostics remain available when polling fails."""
+
     _attr_has_entity_name = True
     _attr_name = "Connection"
     _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
@@ -42,8 +44,19 @@ class VPSConnectionBinarySensor(
         }
 
     @property
-    def is_on(self) -> bool:
-        return self.coordinator.connection_state == "connected"
+    def available(self) -> bool:
+        """Keep the diagnostic entity visible during coordinator failures."""
+        return True
+
+    @property
+    def is_on(self) -> bool | None:
+        """Return unknown until the first successful or failed attempt."""
+        state = self.coordinator.connection_state
+        if state == "connected":
+            return True
+        if state in ("failed", "paused"):
+            return False
+        return None
 
     @property
     def extra_state_attributes(self) -> dict[str, object]:
@@ -52,8 +65,13 @@ class VPSConnectionBinarySensor(
             "zvertbot_role": "connection",
             "state": self.coordinator.connection_state,
             "mode": self.coordinator.mode,
+            "last_attempt": self.coordinator.last_attempt,
             "last_success": self.coordinator.last_success,
+            "last_refresh": self.coordinator.last_refresh,
+            "last_failure": self.coordinator.last_failure,
             "last_error": self.coordinator.last_error,
+            "last_error_stage": self.coordinator.last_error_stage,
+            "last_error_code": self.coordinator.last_error_code,
             "consecutive_failures": self.coordinator.consecutive_failures,
             "next_retry": self.coordinator.next_retry,
         }
