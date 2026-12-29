@@ -108,6 +108,45 @@ def test_read_fails_when_ssh_key_is_missing(tmp_path):
         raise AssertionError("Expected SSHStatusError")
 
 
+def test_read_fails_cleanly_when_openssh_is_unavailable(tmp_path, monkeypatch):
+    module = load_module()
+    key = tmp_path / "key"
+    key.write_text("test")
+    monkeypatch.setattr(module.shutil, "which", lambda _name: None)
+
+    client = module.SSHStatusClient("example", "root", str(key))
+
+    try:
+        client.read()
+    except module.SSHStatusError as err:
+        assert err.code == "SSH_CLIENT_NOT_FOUND"
+        assert err.stage == "local_precheck"
+    else:
+        raise AssertionError("Expected SSHStatusError")
+
+
+def test_read_rejects_oversized_status_response(tmp_path, monkeypatch):
+    module = load_module()
+    key = tmp_path / "key"
+    key.write_text("test")
+
+    class Result:
+        returncode = 0
+        stdout = " " * (module.MAX_STATUS_RESPONSE_BYTES + 1)
+        stderr = ""
+
+    monkeypatch.setattr(module.subprocess, "run", lambda *args, **kwargs: Result())
+
+    client = module.SSHStatusClient("example", "root", str(key))
+
+    try:
+        client.read()
+    except module.SSHStatusResponseError as err:
+        assert "exceeds" in str(err)
+    else:
+        raise AssertionError("Expected SSHStatusResponseError")
+
+
 def test_read_parses_valid_response(tmp_path, monkeypatch):
     module = load_module()
 
