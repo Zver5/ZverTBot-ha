@@ -58,12 +58,13 @@ def test_ssh_command_uses_vps_status_endpoint():
 
     command = client._ssh_command()
 
-    assert command[0] == "/usr/bin/ssh"
+    assert command[0].endswith("/ssh")
     assert command[1:4] == ["-i", "/root/.ssh/vps_key", "-p"]
     assert command[4] == "2222"
     assert "root@192.0.2.1" in command
+    assert "--max-filesize 1048576" in command[-1]
     assert command[-1].endswith(
-        "http://127.0.0.1:8080/vps-status.json"
+        "http://127.0.0.1:8080/vps-status.json 2>/dev/null"
     )
 
 
@@ -157,12 +158,14 @@ def test_read_logs_ssh_command_error(tmp_path, monkeypatch, caplog):
         try:
             client.read()
         except module.SSHStatusError as err:
-            assert "Host key verification failed." in str(err)
+            assert "SSH request failed (HOST_KEY_CHANGED)" in str(err)
+            assert "Host key verification failed." not in str(err)
         else:
             raise AssertionError("Expected SSHStatusError")
 
     assert "VPS SSH status request failed for root@example:22" in caplog.text
-    assert "Host key verification failed." in caplog.text
+    assert "Host key verification failed." not in caplog.text
+    assert "HOST_KEY_CHANGED" in caplog.text
 
 
 def test_read_rejects_invalid_json(tmp_path, monkeypatch):
