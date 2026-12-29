@@ -46,7 +46,6 @@ async def test_config_entry_setup_creates_entities_and_unloads_cleanly(
     }
 
     assert await ha_setup.async_setup_component(hass, "http", {})
-    assert await ha_setup.async_setup_component(hass, "frontend", {})
 
     entry = MockConfigEntry(
         domain=DOMAIN,
@@ -60,9 +59,12 @@ async def test_config_entry_setup_creates_entities_and_unloads_cleanly(
     )
     entry.add_to_hass(hass)
 
-    with patch(
-        "custom_components.zvertbotvps.coordinator.ZverTBotCoordinator._async_update_data",
-        return_value=status,
+    with (
+        patch("custom_components.zvertbotvps.add_extra_js_url"),
+        patch(
+            "custom_components.zvertbotvps.coordinator.ZverTBotCoordinator._async_update_data",
+            return_value=status,
+        ),
     ):
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
