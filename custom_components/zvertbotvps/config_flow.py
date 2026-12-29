@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant, callback
@@ -39,6 +40,25 @@ class InvalidResponse(HomeAssistantError):
 
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def validate_status_url(value: str) -> str:
+    """Validate an HTTP(S) status endpoint URL."""
+    try:
+        parsed = urlsplit(str(value).strip())
+        valid = (
+            parsed.scheme in {"http", "https"}
+            and bool(parsed.hostname)
+            and parsed.username is None
+            and parsed.password is None
+        )
+        if parsed.port is not None and not 1 <= parsed.port <= 65535:
+            valid = False
+    except ValueError as err:
+        raise vol.Invalid("Invalid status URL") from err
+    if not valid:
+        raise vol.Invalid("Status URL must be an HTTP(S) URL without credentials")
+    return str(value).strip()
 
 
 class ZverTBotConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -100,7 +120,7 @@ class ZverTBotConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             step_id="tunnel",
             data_schema=vol.Schema(
                 {
-                    vol.Required("status_url", default=DEFAULT_STATUS_URL): str,
+                    vol.Required("status_url", default=DEFAULT_STATUS_URL): validate_status_url,
                     vol.Required("poll_interval", default=DEFAULT_POLL_INTERVAL): vol.All(vol.Coerce(int), vol.Range(min=MIN_POLL_INTERVAL, max=MAX_POLL_INTERVAL)),
                     vol.Required("http_timeout", default=DEFAULT_HTTP_TIMEOUT): vol.All(vol.Coerce(int), vol.Range(min=3, max=60)),
                 }
@@ -322,7 +342,7 @@ class ZverTBotConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return vol.Schema(
             {
                 vol.Required("host", default=current.get("host", DEFAULT_SSH_HOST)): str,
-                vol.Required("port", default=int(current.get("port", DEFAULT_SSH_PORT))): vol.Coerce(int),
+                vol.Required("port", default=int(current.get("port", DEFAULT_SSH_PORT))): vol.All(vol.Coerce(int), vol.Range(min=1, max=65535)),
                 vol.Required(
                     "username",
                     default=current.get("username", DEFAULT_SSH_USERNAME),

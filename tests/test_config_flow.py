@@ -350,3 +350,27 @@ def test_options_ssh_connection_log_does_not_expose_credentials():
     assert "username" not in block
     assert "key_path" not in block
     assert "host" not in block
+
+
+def test_tunnel_status_url_uses_http_url_validator():
+    source = read_config_flow()
+    assert 'vol.Required("status_url", default=DEFAULT_STATUS_URL): validate_status_url' in source
+    assert 'parsed.scheme in {"http", "https"}' in source
+    assert 'parsed.username is None' in source
+    assert 'parsed.password is None' in source
+
+
+def test_ssh_ports_are_limited_to_valid_tcp_port_range():
+    source = read_config_flow()
+    assert 'vol.Range(min=1, max=65535)' in source
+    init_source = (ROOT / "custom_components" / "zvertbotvps" / "__init__.py").read_text(encoding="utf-8")
+    assert init_source.count('vol.Range(min=1, max=65535)') >= 1
+
+
+def test_options_existing_key_default_prefers_merged_options():
+    source = (ROOT / "custom_components" / "zvertbotvps" / "__init__.py").read_text(encoding="utf-8")
+    start = source.index("    async def async_step_ssh_key_existing(")
+    end = source.index("    async def async_step_ssh_key_create(", start)
+    block = source[start:end]
+    assert "**self.config_entry.data" in block
+    assert "**self.config_entry.options" in block
