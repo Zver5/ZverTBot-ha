@@ -64,6 +64,11 @@ def test_redact_masks_sensitive_values_recursively():
             "display_ip": "198.51.100.20",
             "geoip": {"city": "Private City", "isp": "Private ISP"},
             "geo": {"city": "Another City", "isp": "Another ISP"},
+            "password": "do-not-export",
+            "api_token": "do-not-export",
+            "private_key": "do-not-export",
+            "client_psk": "do-not-export",
+            "future_credential_field": "do-not-export",
         },
         "clients": [
             {"last_ip": "198.51.100.10"},
@@ -81,7 +86,18 @@ def test_redact_masks_sensitive_values_recursively():
     assert result["nested"]["key_path"] == "**REDACTED**"
     assert result["nested"]["status_url"] == "**REDACTED**"
     assert result["nested"]["username"] == "**REDACTED**"
-    for key in ("name", "email", "display_ip", "geoip", "geo"):
+    for key in (
+        "name",
+        "email",
+        "display_ip",
+        "geoip",
+        "geo",
+        "password",
+        "api_token",
+        "private_key",
+        "client_psk",
+        "future_credential_field",
+    ):
         assert result["nested"][key] == "**REDACTED**"
     assert result["clients"][0]["last_ip"] == "**REDACTED**"
     assert result["clients"][1]["uuid"] == "**REDACTED**"
@@ -136,31 +152,29 @@ def test_config_entry_diagnostics_include_connection_state_without_error_text():
         "consecutive_failures": 3,
         "next_retry": "2026-09-16T20:10:00+00:00",
     }
+    assert result["coordinator"]["data"] is None
     assert "last_error" not in connection
     assert "192.0.2.10" not in str(result)
 
 
-def test_diagnostics_exclude_vpn_client_collections():
+def test_diagnostics_never_export_vps_client_or_service_payloads():
     module = load_diagnostics_module()
-
-    private_client = {
-        "name": "Alice",
-        "email": "alice@example.com",
-        "display_ip": "203.0.113.8",
-        "geoip": {"city": "Example City", "isp": "Example ISP"},
-        "uuid": "private-client-uuid",
-    }
 
     class Coordinator:
         mode = "ssh"
         update_interval = None
         last_update_success = True
         data = {
-            "server": {"cpu": 12},
-            "awg": {"clients": [private_client]},
-            "xray": {"clients": [private_client]},
-            "connections": [private_client],
-            "services": {"xray": {"status": "active"}},
+            "server": {"cpu": 12, "ip": "192.0.2.10"},
+            "awg": {"clients": [{"name": "Alice", "private_key": "secret"}]},
+            "xray": {"clients": [{"uuid": "private-client-uuid"}]},
+            "hysteria": {"clients": [{"token": "private-token"}]},
+            "naiveproxy": {
+                "users": [{"name": "Alice", "password": "private-password"}],
+                "clients": [{"name": "Alice", "secret": "private-secret"}],
+            },
+            "connections": [{"ip": "203.0.113.8"}],
+            "services": {"xray": {"status": "active", "api_token": "secret"}},
         }
         connection_state = "connected"
         last_success = "2026-11-22T08:00:00+00:00"
@@ -180,16 +194,19 @@ def test_diagnostics_exclude_vpn_client_collections():
     result = __import__("asyncio").run(
         module.async_get_config_entry_diagnostics(Hass(), Entry())
     )
-    data = result["coordinator"]["data"]
 
-    assert data["server"]["cpu"] == 12
-    assert data["services"]["xray"]["status"] == "active"
-    assert "awg" not in data
-    assert "xray" not in data
-    assert "connections" not in data
-    assert "Alice" not in str(result)
-    assert "alice@example.com" not in str(result)
-    assert "203.0.113.8" not in str(result)
-    assert "Example City" not in str(result)
-    assert "Example ISP" not in str(result)
-    assert "private-client-uuid" not in str(result)
+    assert result["coordinator"]["connection"]["state"] == "connected"
+    assert result["coordinator"]["data"] is None
+    serialized = str(result)
+    for private_value in (
+        "Alice",
+        "private_key",
+        "private-client-uuid",
+        "private-token",
+        "private-password",
+        "private-secret",
+        "203.0.113.8",
+        "192.0.2.10",
+        "api_token",
+    ):
+        assert private_value not in serialized
