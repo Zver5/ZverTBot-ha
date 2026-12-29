@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import importlib.util
 import sys
 import types
@@ -197,10 +198,12 @@ def test_setup_adds_initial_services_and_later_services_once():
         data = {"zvertbotvps": {"test-entry": coordinator}}
 
     added_batches = []
-    module.async_setup_entry(
-        Hass(),
-        entry,
-        lambda entities: added_batches.append(entities),
+    asyncio.run(
+        module.async_setup_entry(
+            Hass(),
+            entry,
+            lambda entities: added_batches.append(entities),
+        )
     )
 
     assert len(added_batches) == 1
