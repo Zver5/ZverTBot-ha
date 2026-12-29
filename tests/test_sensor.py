@@ -130,8 +130,17 @@ def test_all_stats_attributes_exclude_large_duplicate_collections():
             "services": {},
             "backup": {},
             "fail2ban": {},
-            "connections": [],
-            "naiveproxy": {"port": 8443, "tls": True, "status": 1, "users": [{"name": "alice"}]},
+            "connections": [
+                {"source": "10.0.0.1", "destination": "example:443"}
+                for _ in range(100)
+            ],
+            "naiveproxy": {
+                "port": 8443,
+                "tls": True,
+                "status": 1,
+                "users": [{"name": "alice"}],
+                "clients": [{"name": "alice", "online": True}],
+            },
             "awg": {
                 "clients": [{"name": "Valya", "ip": "10.66.66.4", "total": "68.70 GB"}],
             },
@@ -161,6 +170,8 @@ def test_all_stats_attributes_exclude_large_duplicate_collections():
     assert "hysteria" not in attrs
     assert attrs["naiveproxy"] == {"port": 8443, "tls": True, "status": 1}
     assert "users" not in attrs["naiveproxy"]
+    assert "clients" not in attrs["naiveproxy"]
+    assert "connections" not in attrs
 
 
 

@@ -185,12 +185,14 @@ class VPSAllStatsSensor(VPSBaseEntity):
             "services": data.get("services", {}),
             "backup": data.get("backup", {}),
             "fail2ban": data.get("fail2ban", {}),
+            # Detailed collections are exposed by their dedicated entities.
+            # Keeping them here duplicates large, frequently changing payloads
+            # in Recorder without adding anything to the VPS dashboard.
             "naiveproxy": {
                 key: value
                 for key, value in data.get("naiveproxy", {}).items()
-                if key != "users"
+                if key not in {"users", "clients"}
             },
-            "connections": data.get("connections", []),
             "updated_at": data.get("updated_at"),
         }
 
