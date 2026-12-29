@@ -19,6 +19,14 @@ jobs:
     name: Prepare or publish release
     runs-on: ubuntu-latest
     steps:
+      - name: Check release token
+        env:
+          RELEASE_PLEASE_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+        run: |
+          if [ -z "$RELEASE_PLEASE_TOKEN" ]; then
+            echo "::error::Configure the repository secret RELEASE_PLEASE_TOKEN. See docs/releasing.md."
+            exit 1
+          fi
       - name: Create or update release PR
         uses: googleapis/release-please-action@v4
         with:
