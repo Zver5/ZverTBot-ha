@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant import setup as ha_setup
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -31,6 +32,8 @@ async def test_config_entry_setup_creates_entities_and_unloads_cleanly(
   "naiveproxy": {"users": [], "users_count": 0},
   "updated_at": "2026-12-30T00:00:00+00:00"
 }
+
+    assert await ha_setup.async_setup_component(hass, "http", {})
 
     entry = MockConfigEntry(
         domain=DOMAIN,
