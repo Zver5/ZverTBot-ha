@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+import shutil
 import subprocess
 import threading
 import time
@@ -16,6 +17,8 @@ from .normalize import normalize_status
 
 
 _LOGGER = logging.getLogger(__name__)
+
+MAX_STATUS_RESPONSE_BYTES = 1_048_576
 
 
 class SSHStatusError(Exception):
@@ -50,15 +53,17 @@ class SSHStatusClient:
         self.port = port
         self._lock = threading.Lock()
 
-    def _ssh_command(self) -> list[str]:
+    def _ssh_command(self, executable: str | None = None) -> list[str]:
         return [
-            "/usr/bin/ssh",
+            executable or shutil.which("ssh") or "/usr/bin/ssh",
             "-i",
             self.key_path,
             "-p",
             str(self.port),
             "-o",
             "BatchMode=yes",
+            "-o",
+            "LogLevel=ERROR",
             "-o",
             "ConnectTimeout=10",
             "-o",
@@ -69,8 +74,9 @@ class SSHStatusClient:
             "StrictHostKeyChecking=accept-new",
             f"{self.username}@{self.host}",
             (
-                "curl --fail --silent --show-error --max-time 15 "
-                "http://127.0.0.1:8080/vps-status.json"
+                f"curl --fail --silent --show-error --max-time 15 "
+                f"--max-filesize {MAX_STATUS_RESPONSE_BYTES} "
+                "http://127.0.0.1:8080/vps-status.json 2>/dev/null"
             ),
         ]
 
@@ -109,7 +115,15 @@ class SSHStatusClient:
                     code="SSH_KEY_NOT_FOUND",
                 )
 
-            command = self._ssh_command()
+            executable = shutil.which("ssh")
+            if executable is None:
+                raise SSHStatusError(
+                    "OpenSSH client is not installed in the Home Assistant environment",
+                    stage="local_precheck",
+                    code="SSH_CLIENT_NOT_FOUND",
+                )
+
+            command = self._ssh_command(executable)
             started = time.monotonic()
             _LOGGER.debug(
                 "Starting VPS SSH status request to %s@%s:%s",
@@ -141,12 +155,12 @@ class SSHStatusClient:
             except Exception as err:
                 elapsed = time.monotonic() - started
                 _LOGGER.warning(
-                    "VPS SSH status request failed after %.2fs: %s",
+                    "VPS SSH status request could not start after %.2fs (%s)",
                     elapsed,
-                    err,
+                    type(err).__name__,
                 )
                 raise SSHStatusError(
-                    f"Unable to start SSH client: {type(err).__name__}: {err}",
+                    f"Unable to start SSH client ({type(err).__name__})",
                     stage="local_precheck",
                     code="SSH_CLIENT_ERROR",
                 ) from err
@@ -160,26 +174,32 @@ class SSHStatusClient:
 
         if result.returncode != 0:
             error = (result.stderr or result.stdout).strip()
+            diagnostic = self._classify_ssh_error(error, result.returncode)
             _LOGGER.error(
                 "VPS SSH status request failed for %s@%s:%s "
-                "(exit code %s): %s",
+                "(exit code %s, stage=%s, code=%s)",
                 self.username,
                 self.host,
                 self.port,
                 result.returncode,
-                error or "unknown SSH error",
+                diagnostic[0],
+                diagnostic[1],
             )
-            diagnostic = self._classify_ssh_error(error, result.returncode)
             raise SSHStatusError(
-                error or f"ssh exited with code {result.returncode}",
+                f"SSH request failed ({diagnostic[1]})",
                 stage=diagnostic[0],
                 code=diagnostic[1],
+            )
+
+        if len(result.stdout.encode("utf-8")) > MAX_STATUS_RESPONSE_BYTES:
+            raise SSHStatusResponseError(
+                f"VPS status response exceeds {MAX_STATUS_RESPONSE_BYTES} bytes"
             )
 
         try:
             data = json.loads(result.stdout)
         except json.JSONDecodeError as err:
-            _LOGGER.error("VPS returned invalid JSON: %s", err)
+            _LOGGER.error("VPS returned invalid JSON")
             raise SSHStatusResponseError(
                 f"VPS returned invalid JSON: {err}"
             ) from err
