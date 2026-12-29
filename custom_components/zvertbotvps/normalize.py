@@ -70,12 +70,16 @@ def normalize_status(raw: dict[str, Any]) -> dict[str, Any]:
     naiveproxy["users"] = safe_users
 
     raw_users_count = naiveproxy_raw.get("users_count")
-    if (
-        isinstance(raw_users_count, int)
-        and not isinstance(raw_users_count, bool)
-        and raw_users_count >= 0
-    ):
-        naiveproxy["users_count"] = raw_users_count
+    if "users_count" in naiveproxy_raw:
+        naiveproxy["users_count"] = (
+            raw_users_count
+            if (
+                isinstance(raw_users_count, int)
+                and not isinstance(raw_users_count, bool)
+                and raw_users_count >= 0
+            )
+            else None
+        )
     elif isinstance(naiveproxy_raw.get("users"), list):
         naiveproxy["users_count"] = len(safe_users)
     else:
