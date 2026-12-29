@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+# Register Home Assistant's pytest fixtures for this isolated runtime test.
+pytest_plugins = ["pytest_homeassistant_custom_component"]
+
 from unittest.mock import patch
 
 import pytest
