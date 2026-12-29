@@ -57,6 +57,10 @@ def load_module():
         def __init__(self, coordinator):
             self.coordinator = coordinator
 
+        @property
+        def available(self):
+            return self.coordinator.last_update_success
+
     update_coordinator.CoordinatorEntity = CoordinatorEntity
 
     homeassistant = types.ModuleType("homeassistant")
@@ -87,7 +91,7 @@ def load_module():
     return module
 
 
-def make_coordinator(module, state="connected"):
+def make_coordinator(module, state="connected", services=None):
     class Entry:
         entry_id = "test-entry"
 
@@ -101,6 +105,26 @@ def make_coordinator(module, state="connected"):
         next_retry = (
             "2026-09-16T20:10:00+00:00" if state == "paused" else None
         )
+        last_update_success = True
+
+        def __init__(self):
+            self.data = {"services": services or {}}
+            self.listeners = []
+
+        def async_add_listener(self, listener):
+            self.listeners.append(listener)
+
+            def remove_listener():
+                self.listeners.remove(listener)
+
+            return remove_listener
+
+        def service(self, name):
+            return self.data.get("services", {}).get(name, {})
+
+        def notify(self):
+            for listener in tuple(self.listeners):
+                listener()
 
     return Coordinator()
 
@@ -152,3 +176,62 @@ def test_connection_binary_sensor_has_stable_identity():
     assert sensor._attr_unique_id == "test-entry_connection"
     assert sensor._attr_name == "Connection"
     assert sensor._attr_device_class == "connectivity"
+
+
+def test_setup_adds_initial_services_and_later_services_once():
+    module = load_module()
+    coordinator = make_coordinator(
+        module,
+        services={"ssh": {"status": "active"}, "xray": {"status": "active"}},
+    )
+
+    class Entry:
+        entry_id = "test-entry"
+
+        def async_on_unload(self, callback):
+            self.unload_callback = callback
+
+    entry = Entry()
+
+    class Hass:
+        data = {"zvertbotvps": {"test-entry": coordinator}}
+
+    added_batches = []
+    module.async_setup_entry(
+        Hass(),
+        entry,
+        lambda entities: added_batches.append(entities),
+    )
+
+    assert len(added_batches) == 1
+    assert [
+        entity.service_name
+        for entity in added_batches[0]
+        if isinstance(entity, module.VPSServiceBinarySensor)
+    ] == ["ssh", "xray"]
+
+    coordinator.data["services"]["naiveproxy"] = {"status": "active"}
+    coordinator.notify()
+    coordinator.notify()
+
+    assert len(added_batches) == 2
+    new_entities = added_batches[1]
+    assert len(new_entities) == 1
+    assert new_entities[0].service_name == "naiveproxy"
+    assert new_entities[0]._attr_unique_id == "test-entry_service_naiveproxy"
+
+    entry.unload_callback()
+    assert coordinator.listeners == []
+
+
+def test_service_sensor_becomes_unavailable_when_service_disappears():
+    module = load_module()
+    coordinator = make_coordinator(
+        module,
+        services={"xray": {"status": "active"}},
+    )
+    sensor = module.VPSServiceBinarySensor(coordinator, "xray")
+
+    assert sensor.available is True
+    coordinator.data["services"] = {}
+    assert sensor.available is False
