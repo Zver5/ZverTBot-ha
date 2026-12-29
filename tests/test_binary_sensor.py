@@ -152,3 +152,33 @@ def test_connection_binary_sensor_has_stable_identity():
     assert sensor._attr_unique_id == "test-entry_connection"
     assert sensor._attr_name == "Connection"
     assert sensor._attr_device_class == "connectivity"
+
+
+def test_service_binary_sensor_distinguishes_known_and_unknown_statuses():
+    module = load_module()
+
+    class Coordinator:
+        def __init__(self, status):
+            self.status = status
+
+        def service(self, name):
+            return {"status": self.status}
+
+    expected = {
+        "active": True,
+        "running": True,
+        "1": True,
+        1: True,
+        "inactive": False,
+        "stopped": False,
+        "0": False,
+        0: False,
+        "maintenance": None,
+        "starting": None,
+        None: None,
+    }
+    for status, state in expected.items():
+        sensor = object.__new__(module.VPSServiceBinarySensor)
+        sensor.coordinator = Coordinator(status)
+        sensor.service_name = "nginx"
+        assert sensor.is_on is state, status
