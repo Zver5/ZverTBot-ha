@@ -6,8 +6,8 @@ pytest_plugins = ["pytest_homeassistant_custom_component"]
 from unittest.mock import patch
 
 import pytest
-from homeassistant.config_entries import ConfigEntryState
 from homeassistant import setup as ha_setup
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -20,20 +20,33 @@ async def test_config_entry_setup_creates_entities_and_unloads_cleanly(
 ):
     """Exercise setup, platform forwarding and unload against Home Assistant Core."""
     status = {
-  "server": {"ip": "192.0.2.10", "name": "test-vps"},
-  "system": {"cpu": 12, "memory_percent": 34, "disk": {"percent": 45, "free_gb": 10, "used_gb": 20, "total_gb": 30}},
-  "services": {"ssh": {"status": "active"}, "nginx": {"status": "active"}},
-  "fail2ban": {"currently_banned": 0, "total_banned": 0},
-  "backup": {},
-  "connections": [],
-  "awg": {"clients": []},
-  "xray": {"clients": []},
-  "hysteria": {"clients": []},
-  "naiveproxy": {"users": [], "users_count": 0},
-  "updated_at": "2026-12-30T00:00:00+00:00"
-}
+        "server": {"ip": "192.0.2.10", "name": "test-vps"},
+        "system": {
+            "cpu": 12,
+            "memory_percent": 34,
+            "disk": {
+                "percent": 45,
+                "free_gb": 10,
+                "used_gb": 20,
+                "total_gb": 30,
+            },
+        },
+        "services": {
+            "ssh": {"status": "active"},
+            "nginx": {"status": "active"},
+        },
+        "fail2ban": {"currently_banned": 0, "total_banned": 0},
+        "backup": {},
+        "connections": [],
+        "awg": {"clients": []},
+        "xray": {"clients": []},
+        "hysteria": {"clients": []},
+        "naiveproxy": {"users": [], "users_count": 0},
+        "updated_at": "2026-12-30T00:00:00+00:00",
+    }
 
     assert await ha_setup.async_setup_component(hass, "http", {})
+    assert await ha_setup.async_setup_component(hass, "frontend", {})
 
     entry = MockConfigEntry(
         domain=DOMAIN,
