@@ -16,7 +16,17 @@ from .coordinator import ZverTBotCoordinator
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities) -> None:
     coordinator: ZverTBotCoordinator = hass.data[DOMAIN][entry.entry_id]
-    known_services: set[str] = set()
+    initial_services = coordinator.data.get("services", {})
+    known_services = {
+        name for name in initial_services if isinstance(name, str)
+    } if isinstance(initial_services, dict) else set()
+
+    entities = [VPSConnectionBinarySensor(coordinator)]
+    entities.extend(
+        VPSServiceBinarySensor(coordinator, name)
+        for name in sorted(known_services)
+    )
+    async_add_entities(entities)
 
     def add_new_services() -> None:
         services = coordinator.data.get("services", {})
@@ -35,15 +45,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
         async_add_entities(
             [VPSServiceBinarySensor(coordinator, name) for name in new_services]
         )
-
-    entities = [VPSConnectionBinarySensor(coordinator)]
-    add_new_services()
-    initial_services = [
-        VPSServiceBinarySensor(coordinator, name)
-        for name in sorted(known_services)
-    ]
-    entities.extend(initial_services)
-    async_add_entities(entities)
 
     remove_listener = coordinator.async_add_listener(add_new_services)
     entry.async_on_unload(remove_listener)
