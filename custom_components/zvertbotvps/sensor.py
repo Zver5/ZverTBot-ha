@@ -260,7 +260,15 @@ class VPSNaiveProxyClientsSensor(VPSBaseEntity):
     @property
     def native_value(self):
         naive = self.coordinator.data.get("naiveproxy", {})
-        return len(naive.get("users", [])) if isinstance(naive, dict) else 0
+        if not isinstance(naive, dict):
+            return None
+
+        count = naive.get("users_count")
+        if isinstance(count, int) and not isinstance(count, bool) and count >= 0:
+            return count
+
+        users = naive.get("users")
+        return len(users) if isinstance(users, list) else None
 
     @property
     def extra_state_attributes(self):
