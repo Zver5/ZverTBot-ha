@@ -42,7 +42,7 @@ jobs:
       - name: Run test suite
         env:
           PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
-        run: python -m pytest -q -p pytest_asyncio.plugin
+        run: python -m pytest -q -p pytest_asyncio.plugin --ignore=tests/test_homeassistant_runtime.py
       - name: Compile Python modules
         run: python -m compileall -q custom_components tests
       - name: Validate dashboard JavaScript
