@@ -338,3 +338,32 @@ def test_naiveproxy_sensor_exposes_users_and_service_metadata_without_secrets():
     assert attrs["status"] == 1
     assert attrs["traffic_supported"] is False
     assert "password" not in str(attrs).lower()
+
+
+def test_naiveproxy_sensor_prefers_authoritative_users_count():
+    module = load_sensor_module()
+
+    class Coordinator:
+        data = {
+            "naiveproxy": {
+                "users_count": 5,
+                "users": [{"name": "alice"}, {"name": "bob"}],
+            }
+        }
+
+    sensor = object.__new__(module.VPSNaiveProxyClientsSensor)
+    sensor.coordinator = Coordinator()
+
+    assert sensor.native_value == 5
+
+
+def test_naiveproxy_sensor_returns_unknown_when_count_is_unavailable():
+    module = load_sensor_module()
+
+    class Coordinator:
+        data = {"naiveproxy": {"users_count": None, "users": []}}
+
+    sensor = object.__new__(module.VPSNaiveProxyClientsSensor)
+    sensor.coordinator = Coordinator()
+
+    assert sensor.native_value is None
