@@ -1,0 +1,31 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "release-type": "simple",
+  "include-v-in-tag": true,
+  "packages": {
+    ".": {
+      "release-type": "simple",
+      "package-name": "ZverTBot VPS",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "custom_components/zvertbotvps/manifest.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    }
+  },
+  "changelog-sections": [
+    { "type": "feat", "section": "Добавлено" },
+    { "type": "fix", "section": "Исправлено" },
+    { "type": "perf", "section": "Производительность" },
+    { "type": "refactor", "section": "Изменено" },
+    { "type": "docs", "section": "Документация" },
+    { "type": "revert", "section": "Отменено" },
+    { "type": "test", "section": "Тесты", "hidden": true },
+    { "type": "build", "section": "Сборка", "hidden": true },
+    { "type": "ci", "section": "CI", "hidden": true },
+    { "type": "chore", "section": "Прочее", "hidden": true }
+  ]
+}
