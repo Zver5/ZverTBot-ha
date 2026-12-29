@@ -260,3 +260,33 @@ def test_service_sensor_becomes_unavailable_when_service_disappears():
     assert sensor.available is True
     coordinator.data["services"] = {}
     assert sensor.available is False
+
+
+def test_service_binary_sensor_distinguishes_known_and_unknown_statuses():
+    module = load_module()
+
+    class Coordinator:
+        def __init__(self, status):
+            self.status = status
+
+        def service(self, name):
+            return {"status": self.status}
+
+    expected = {
+        "active": True,
+        "running": True,
+        "1": True,
+        1: True,
+        "inactive": False,
+        "stopped": False,
+        "0": False,
+        0: False,
+        "maintenance": None,
+        "starting": None,
+        None: None,
+    }
+    for status, state in expected.items():
+        sensor = object.__new__(module.VPSServiceBinarySensor)
+        sensor.coordinator = Coordinator(status)
+        sensor.service_name = "nginx"
+        assert sensor.is_on is state, status
