@@ -76,9 +76,19 @@ class VPSServiceBinarySensor(CoordinatorEntity[ZverTBotCoordinator], BinarySenso
         }
 
     @property
-    def is_on(self):
+    def is_on(self) -> bool | None:
         value = self.coordinator.service(self.service_name).get("status")
-        return value in (1, True, "1", "active", "running", "up", "online")
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, int):
+            return value == 1 if value in (0, 1) else None
+
+        status = str(value).strip().lower() if value is not None else ""
+        if status in {"1", "active", "running", "up", "online"}:
+            return True
+        if status in {"0", "inactive", "stopped", "down", "offline", "failed", "error", "disabled"}:
+            return False
+        return None
 
     @property
     def extra_state_attributes(self):
