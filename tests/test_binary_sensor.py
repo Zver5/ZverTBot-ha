@@ -95,8 +95,13 @@ def make_coordinator(module, state="connected"):
         entry = Entry()
         mode = "ssh"
         connection_state = state
+        last_attempt = "2026-09-16T20:01:00+00:00"
         last_success = "2026-09-16T20:00:00+00:00"
-        last_error = "connection refused" if state != "connected" else None
+        last_refresh = "2026-09-16T20:00:00+00:00"
+        last_failure = "2026-09-16T20:02:00+00:00" if state != "connected" else None
+        last_error = "tcp_connect (TCP_CONNECT_FAILED)" if state != "connected" else None
+        last_error_stage = "tcp_connect" if state != "connected" else None
+        last_error_code = "TCP_CONNECT_FAILED" if state != "connected" else None
         consecutive_failures = 3 if state != "connected" else 0
         next_retry = (
             "2026-09-16T20:10:00+00:00" if state == "paused" else None
@@ -117,13 +122,25 @@ def test_connection_binary_sensor_is_on_only_when_connected():
     paused = module.VPSConnectionBinarySensor(
         make_coordinator(module, "paused")
     )
+    unknown = module.VPSConnectionBinarySensor(
+        make_coordinator(module, "unknown")
+    )
 
     assert connected.is_on is True
     assert failed.is_on is False
     assert paused.is_on is False
+    assert unknown.is_on is None
 
 
-def test_connection_binary_sensor_exposes_diagnostics():
+def test_connection_binary_sensor_stays_available_during_failures():
+    module = load_module()
+
+    for state in ("unknown", "connected", "failed", "paused"):
+        sensor = module.VPSConnectionBinarySensor(make_coordinator(module, state))
+        assert sensor.available is True
+
+
+def test_connection_binary_sensor_exposes_safe_diagnostics():
     module = load_module()
 
     sensor = module.VPSConnectionBinarySensor(
@@ -135,8 +152,13 @@ def test_connection_binary_sensor_exposes_diagnostics():
         "zvertbot_role": "connection",
         "state": "paused",
         "mode": "ssh",
+        "last_attempt": "2026-09-16T20:01:00+00:00",
         "last_success": "2026-09-16T20:00:00+00:00",
-        "last_error": "connection refused",
+        "last_refresh": "2026-09-16T20:00:00+00:00",
+        "last_failure": "2026-09-16T20:02:00+00:00",
+        "last_error": "tcp_connect (TCP_CONNECT_FAILED)",
+        "last_error_stage": "tcp_connect",
+        "last_error_code": "TCP_CONNECT_FAILED",
         "consecutive_failures": 3,
         "next_retry": "2026-09-16T20:10:00+00:00",
     }
