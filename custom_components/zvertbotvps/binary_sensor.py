@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
     BinarySensorEntity,
@@ -14,14 +16,37 @@ from .coordinator import ZverTBotCoordinator
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities) -> None:
     coordinator: ZverTBotCoordinator = hass.data[DOMAIN][entry.entry_id]
-    entities = [
-        VPSConnectionBinarySensor(coordinator),
-        *[
-            VPSServiceBinarySensor(coordinator, name)
-            for name in coordinator.data.get("services", {})
-        ],
+    known_services: set[str] = set()
+
+    def add_new_services() -> None:
+        services = coordinator.data.get("services", {})
+        if not isinstance(services, dict):
+            return
+
+        new_services = sorted(
+            name
+            for name in services
+            if isinstance(name, str) and name not in known_services
+        )
+        if not new_services:
+            return
+
+        known_services.update(new_services)
+        async_add_entities(
+            [VPSServiceBinarySensor(coordinator, name) for name in new_services]
+        )
+
+    entities = [VPSConnectionBinarySensor(coordinator)]
+    add_new_services()
+    initial_services = [
+        VPSServiceBinarySensor(coordinator, name)
+        for name in sorted(known_services)
     ]
+    entities.extend(initial_services)
     async_add_entities(entities)
+
+    remove_listener = coordinator.async_add_listener(add_new_services)
+    entry.async_on_unload(remove_listener)
 
 
 class VPSConnectionBinarySensor(
@@ -74,6 +99,13 @@ class VPSServiceBinarySensor(CoordinatorEntity[ZverTBotCoordinator], BinarySenso
             "manufacturer": "ZverTBot",
             "model": "VPS",
         }
+
+    @property
+    def available(self) -> bool:
+        return (
+            super().available
+            and self.service_name in self.coordinator.data.get("services", {})
+        )
 
     @property
     def is_on(self):
