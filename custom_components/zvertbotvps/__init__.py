@@ -14,7 +14,7 @@ from homeassistant.helpers.selector import SelectSelector, SelectSelectorConfig
 
 import voluptuous as vol
 
-from .config_flow import CannotConnect, InvalidResponse
+from .config_flow import CannotConnect, InvalidResponse, validate_status_url
 from .const import (
     DEFAULT_HTTP_TIMEOUT,
     DEFAULT_POLL_INTERVAL,
@@ -144,7 +144,7 @@ class ZverTBotOptionsFlow(OptionsFlowWithReload):
                         default=str(
                             current.get("status_url", DEFAULT_STATUS_URL)
                         ),
-                    ): str,
+                    ): validate_status_url,
                     vol.Required(
                         "poll_interval",
                         default=int(
@@ -250,10 +250,10 @@ class ZverTBotOptionsFlow(OptionsFlowWithReload):
                     vol.Required(
                         "key_path",
                         default=str(
-                            self.config_entry.data.get(
-                                "key_path",
-                                DEFAULT_SSH_KEY_PATH,
-                            )
+                            {
+                                **self.config_entry.data,
+                                **self.config_entry.options,
+                            }.get("key_path", DEFAULT_SSH_KEY_PATH)
                         ),
                     ): str,
                 }
@@ -547,7 +547,7 @@ class ZverTBotOptionsFlow(OptionsFlowWithReload):
                 vol.Required(
                     "port",
                     default=int(current.get("port", DEFAULT_SSH_PORT)),
-                ): vol.Coerce(int),
+                ): vol.All(vol.Coerce(int), vol.Range(min=1, max=65535)),
                 vol.Required(
                     "username",
                     default=str(
