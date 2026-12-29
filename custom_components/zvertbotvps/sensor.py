@@ -263,9 +263,11 @@ class VPSNaiveProxyClientsSensor(VPSBaseEntity):
         if not isinstance(naive, dict):
             return None
 
-        count = naive.get("users_count")
-        if isinstance(count, int) and not isinstance(count, bool) and count >= 0:
-            return count
+        if "users_count" in naive:
+            count = naive["users_count"]
+            if isinstance(count, int) and not isinstance(count, bool) and count >= 0:
+                return count
+            return None
 
         users = naive.get("users")
         return len(users) if isinstance(users, list) else None
