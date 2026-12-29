@@ -1,0 +1,69 @@
+from __future__ import annotations
+
+from unittest.mock import patch
+
+import pytest
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.helpers import entity_registry as er
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.zvertbotvps.const import DOMAIN
+
+
+@pytest.mark.asyncio
+async def test_config_entry_setup_creates_entities_and_unloads_cleanly(
+    hass, enable_custom_integrations
+):
+    """Exercise setup, platform forwarding and unload against Home Assistant Core."""
+    status = {
+  "server": {"ip": "192.0.2.10", "name": "test-vps"},
+  "system": {"cpu": 12, "memory_percent": 34, "disk": {"percent": 45, "free_gb": 10, "used_gb": 20, "total_gb": 30}},
+  "services": {"ssh": {"status": "active"}, "nginx": {"status": "active"}},
+  "fail2ban": {"currently_banned": 0, "total_banned": 0},
+  "backup": {},
+  "connections": [],
+  "awg": {"clients": []},
+  "xray": {"clients": []},
+  "hysteria": {"clients": []},
+  "naiveproxy": {"users": [], "users_count": 0},
+  "updated_at": "2026-12-30T00:00:00+00:00"
+}
+
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="ZverTBot VPS test",
+        data={
+            "mode": "tunnel",
+            "status_url": "http://127.0.0.1:8080/vps-status.json",
+            "poll_interval": 60,
+            "http_timeout": 10,
+        },
+    )
+    entry.add_to_hass(hass)
+
+    with patch(
+        "custom_components.zvertbotvps.coordinator.ZverTBotCoordinator._async_update_data",
+        return_value=status,
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert entry.state is ConfigEntryState.LOADED
+    assert hass.data[DOMAIN][entry.entry_id].data == status
+
+    registry = er.async_get(hass)
+    entry_entities = [
+        entity
+        for entity in registry.entities.values()
+        if entity.config_entry_id == entry.entry_id
+    ]
+    assert len(entry_entities) >= 20
+    assert any(entity.unique_id.endswith("_connection") for entity in entry_entities)
+    assert any(entity.unique_id.endswith("_refresh") for entity in entry_entities)
+    assert any(entity.unique_id.endswith("_reconnect") for entity in entry_entities)
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert entry.state is ConfigEntryState.NOT_LOADED
+    assert entry.entry_id not in hass.data.get(DOMAIN, {})
