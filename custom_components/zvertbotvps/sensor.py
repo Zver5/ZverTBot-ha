@@ -50,7 +50,7 @@ def _parse_bytes(value: Any) -> float | None:
 
     text = str(value).strip().replace(",", ".")
     match = re.fullmatch(
-        r"((?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+))\\s*([kmgt]?i?b)?",
+        r"((?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+))\s*([kmgt]?i?b)?",
         text,
         re.IGNORECASE,
     )
