@@ -79,7 +79,7 @@
 | Сущность | Значение |
 | --- | --- |
 | binary_sensor.zvertbot_vps_connection | on — канал подключён; off — ошибка или пауза; unknown — ещё нет результата проверки |
-| binary_sensor.zvertbot_vps_service_<имя> | Состояние конкретной службы VPS |
+| Binary sensor службы | Отдельная сущность для каждой службы из status payload. Entity ID формируется Home Assistant из имени systemd unit; точное значение смотрите в реестре сущностей. |
 
 Служебные binary sensors создаются по именам служб, присутствующим в status payload. Новые службы обнаруживаются при последующих обновлениях и добавляются динамически.
 
