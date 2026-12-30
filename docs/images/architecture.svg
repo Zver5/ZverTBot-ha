@@ -104,9 +104,11 @@
 
 <!-- Connection routes: smooth lines without arrowheads, following the user's reference sketch. -->
 <path d="M272 486 C410 520 520 590 680 560 S930 480 1060 458"
-      fill="none" stroke="#438dff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      fill="none" stroke="#1769ff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="590" y="575" text-anchor="middle" font-size="27" font-weight="750" fill="#438dff">ПУТЬ A</text>
 <path d="M560 430 C640 330 790 330 900 355 S1010 385 1060 390"
-      fill="none" stroke="#ef625f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      fill="none" stroke="#ef2020" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="735" y="330" text-anchor="middle" font-size="27" font-weight="750" fill="#ff3434">ПУТЬ B</text>
 
 <!-- Return payload -->
 <path d="M1030 625 H960 V660 H770" class="response"/>
@@ -123,8 +125,8 @@
 <text x="100" y="1140" class="body">к локальному HTTP-адресу через него.</text>
 
 <rect x="940" y="1020" width="790" height="145" rx="20" fill="#101f31" stroke="#34745f" stroke-width="1.5"/>
-<rect x="970" y="1045" width="92" height="30" rx="15" fill="#164337"/>
-<text x="1016" y="1066" text-anchor="middle" class="pill" fill="#8ce7c0">ПУТЬ B</text>
+<rect x="970" y="1045" width="92" height="30" rx="15" fill="#542126"/>
+<text x="1016" y="1066" text-anchor="middle" class="pill" fill="#ff7777">ПУТЬ B</text>
 <text x="1085" y="1067" class="cardTitle">Прямое SSH-подключение</text>
 <text x="970" y="1110" class="body">Home Assistant запускает OpenSSH; удалённая команда</text>
 <text x="970" y="1140" class="body">читает локальный endpoint на самом VPS.</text>
