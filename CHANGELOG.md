@@ -23,6 +23,49 @@
 - Динамические binary sensors корректно работают до получения первого успешного ответа VPS.
 - Исправлена конфигурация Release Please: используется согласованный формат Git-тегов без имени компонента.
 
+## [1.4.0](https://github.com/Zver5/ZverTBot-ha/compare/v1.3.9...v1.4.0) (2026-12-30)
+
+
+### Добавлено
+
+* add Hysteria 2 client support (1.3.5) ([831ccfa](https://github.com/Zver5/ZverTBot-ha/commit/831ccfa91dec14e79bb5d1f83bec1e36d5e834ef))
+* add multi-server dashboard v4 ([42e372d](https://github.com/Zver5/ZverTBot-ha/commit/42e372d6f7825762dfc6eb209d20224ef5959b1e))
+* add NaiveProxy entities and metadata ([81e3d73](https://github.com/Zver5/ZverTBot-ha/commit/81e3d737534a1fa1258ade29d8db788ea58e40cb))
+* add VPS connection diagnostics ([7577bec](https://github.com/Zver5/ZverTBot-ha/commit/7577bec0c8585f4cf372da8bf0a0492648a2b76e))
+* improve VPS connection controls and diagnostics ([8f286ed](https://github.com/Zver5/ZverTBot-ha/commit/8f286edf0815a7913e9067d2426cfcc362593175))
+* improve VPS diagnostics and refresh state ([0ff187e](https://github.com/Zver5/ZverTBot-ha/commit/0ff187eec281fa22cbf2b5acf1db100d1e46ef42))
+* separate VPS and HA data age sensors ([707057f](https://github.com/Zver5/ZverTBot-ha/commit/707057f1e9eec45b14278cfc2f47d82f62fc622d))
+
+
+### Исправлено
+
+* harden VPS integration diagnostics and entities ([ac4ed8a](https://github.com/Zver5/ZverTBot-ha/commit/ac4ed8aa247676026d0a21d9169ec06c3538d3c1))
+* keep connection diagnostics available during outages ([#5](https://github.com/Zver5/ZverTBot-ha/issues/5)) ([76f0c48](https://github.com/Zver5/ZverTBot-ha/commit/76f0c48c8aeee8e2c59758ae312b33440db2e1e2))
+* **manifest:** satisfy HACS requirements ([89d7a95](https://github.com/Zver5/ZverTBot-ha/commit/89d7a951bbae08873cf942a8fde451221ae36192))
+* **manifest:** sort hassfest dependencies ([46330b8](https://github.com/Zver5/ZverTBot-ha/commit/46330b85597ead7a1f1cc6c8e310719e5e207dd0))
+* prevent blocking SSH key inspection in event loop ([3f69e89](https://github.com/Zver5/ZverTBot-ha/commit/3f69e89541d1b2e22318982ff2fdf0f7d8eae4eb))
+* **release:** use a valid release branch component name ([#18](https://github.com/Zver5/ZverTBot-ha/issues/18)) ([0aba11f](https://github.com/Zver5/ZverTBot-ha/commit/0aba11fad3c75414eb76cea1710a3937e8dfec83))
+* **release:** использовать существующую схему тегов ([#25](https://github.com/Zver5/ZverTBot-ha/issues/25)) ([3e56d92](https://github.com/Zver5/ZverTBot-ha/commit/3e56d92223c3d140733dbaf5b30c54f39d2ca9b9))
+* remove redundant HA data age sensor ([fedf382](https://github.com/Zver5/ZverTBot-ha/commit/fedf382ca4ad6e43c9c779fc8d6fbb22f7225a79))
+* repair direct SSH setup flow ([141eb72](https://github.com/Zver5/ZverTBot-ha/commit/141eb72f7f7ed22cc7d4381e5f7bb2a7da70a88d))
+* repair direct SSH setup flow ([6ca5fff](https://github.com/Zver5/ZverTBot-ha/commit/6ca5fff2a8d9041fc200484975c0a20f4ac0c86c))
+* resolve SSH blocking I/O and diagnostics redaction ([ac8ebff](https://github.com/Zver5/ZverTBot-ha/commit/ac8ebffac2d7bf3c077c2a58f2db64c331e4374c))
+* restore connection test and isolate server clients ([ea6ebe5](https://github.com/Zver5/ZverTBot-ha/commit/ea6ebe509df9216b11d3ff32d80835289cac1286))
+* satisfy hassfest setup requirements ([789f6ad](https://github.com/Zver5/ZverTBot-ha/commit/789f6adc243d1439b3c0d01e0b5548bb8df2a82d))
+* **sensor:** безопасно обрабатывать некорректные значения VPN-трафика ([#19](https://github.com/Zver5/ZverTBot-ha/issues/19)) ([c196891](https://github.com/Zver5/ZverTBot-ha/commit/c196891b1031ece62e9a2ab722d7b439e5de0992))
+* **setup:** загружать интеграцию при недоступном VPS ([#20](https://github.com/Zver5/ZverTBot-ha/issues/20)) ([51915ae](https://github.com/Zver5/ZverTBot-ha/commit/51915aeda09f763bee5afd227a8627bd825fe279))
+* **ssh:** improve connection error logging ([f3b40d5](https://github.com/Zver5/ZverTBot-ha/commit/f3b40d5002635249c81faf3fcc17c559151debf2))
+* use config entry name for VPS device ([a4203c4](https://github.com/Zver5/ZverTBot-ha/commit/a4203c45894b805810c45b658e2c19a46536b310))
+
+
+### Документация
+
+* **changelog:** привести порядок и категории CHANGELOG к единому стилю ([#31](https://github.com/Zver5/ZverTBot-ha/issues/31)) ([3c0d7bd](https://github.com/Zver5/ZverTBot-ha/commit/3c0d7bdc7b5cd7f0b1c1a41b7b8992b9d8762dbb))
+* finalize changelog for v1.3.0 ([e7e079e](https://github.com/Zver5/ZverTBot-ha/commit/e7e079ea3b5eac98da40b1a8644ca36a7b12e5fd))
+* **release:** complete 1.3.9 changelog ([dc5aaf7](https://github.com/Zver5/ZverTBot-ha/commit/dc5aaf7e1207217bf56c305dcc1a1626a2c767b5))
+* update architecture and dashboard images ([57208cc](https://github.com/Zver5/ZverTBot-ha/commit/57208cc65059111d8b24c274fa4d6b1a249ca395))
+* полностью обновить документацию ZverTBot-ha ([#24](https://github.com/Zver5/ZverTBot-ha/issues/24)) ([40b8104](https://github.com/Zver5/ZverTBot-ha/commit/40b810434d18a355e5df932f142d55e4e6b5d90d))
+
 ## [1.3.8] - 2026-12-30
 
 ### Security
