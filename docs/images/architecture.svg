@@ -103,15 +103,11 @@
 <text x="1102" y="910" class="muted">Устаревший статус не выдаётся как актуальный</text>
 
 <!-- Two transport paths -->
-<path d="M405 458 H1060" class="routeA"/>
-<rect x="805" y="365" width="205" height="58" rx="15" fill="#153552" stroke="#438dc2" stroke-width="1.8"/>
-<text x="907" y="390" text-anchor="middle" class="pill" fill="#80d3ff">ПУТЬ A</text>
-<text x="907" y="412" text-anchor="middle" class="micro">HTTP через туннель</text>
+<!-- HTTP tunnel: starts at the bottom edge of the HTTP transport card and enters the VPS endpoint. -->
+<path d="M272 486 V530 H1000 L1060 530" class="routeA"/>
 
-<path d="M770 535 H875 V575 H1060" class="routeB"/>
-<rect x="805" y="590" width="205" height="58" rx="15" fill="#164337" stroke="#3c9b79" stroke-width="1.8"/>
-<text x="907" y="615" text-anchor="middle" class="pill" fill="#8ce7c0">ПУТЬ B</text>
-<text x="907" y="637" text-anchor="middle" class="micro">Прямой SSH</text>
+<!-- Direct SSH: starts at the right edge of the OpenSSH transport card and enters the VPS endpoint. -->
+<path d="M700 458 H1000 L1060 458" class="routeB"/>
 
 <!-- Return payload -->
 <path d="M1030 625 H960 V660 H770" class="response"/>
