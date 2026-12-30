@@ -106,6 +106,7 @@
 - [Сущности и атрибуты](docs/entities.md)
 - [Dashboard](docs/dashboard.md)
 - [Диагностика](docs/troubleshooting.md)
+- [Обновление, удаление и миграция](docs/maintenance.md)
 - [Разработка и проверки](docs/development.md)
 - [Подготовка релизов](docs/releasing.md)
 - [История изменений](CHANGELOG.md)
