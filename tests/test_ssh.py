@@ -59,13 +59,41 @@ def test_ssh_command_uses_vps_status_endpoint():
     command = client._ssh_command()
 
     assert command[0].endswith("/ssh")
-    assert command[1:4] == ["-i", "/root/.ssh/vps_key", "-p"]
-    assert command[4] == "2222"
+    assert command[1:4] == ["-F", "/dev/null", "-i"]
+    assert command[4] == "/root/.ssh/vps_key"
+    assert command[5:8] == ["-p", "2222", "-o"]
     assert "root@192.0.2.1" in command
+    assert command[-2] == "root@192.0.2.1"
+    assert command[-1].startswith("curl --fail --silent")
     assert "--max-filesize 1048576" in command[-1]
     assert command[-1].endswith(
         "http://127.0.0.1:8080/vps-status.json 2>/dev/null"
     )
+
+
+def test_ssh_command_disables_user_config_agent_and_forwarding():
+    module = load_module()
+    client = module.SSHStatusClient("example", "root", "/tmp/key")
+
+    command = client._ssh_command()
+
+    options = [
+        command[index + 1]
+        for index, value in enumerate(command[:-1])
+        if value == "-o"
+    ]
+    assert "IdentitiesOnly=yes" in options
+    assert "IdentityAgent=none" in options
+    assert "ClearAllForwardings=yes" in options
+    assert "PermitLocalCommand=no" in options
+    assert "ProxyCommand=none" in options
+    assert "ProxyJump=none" in options
+    assert "ControlMaster=no" in options
+    assert "ControlPath=none" in options
+    assert "ControlPersist=no" in options
+    assert "StrictHostKeyChecking=accept-new" in options
+    assert "--" in command
+    assert command.index("--") < command.index("root@example")
 
 
 def test_classify_ssh_errors_by_connection_stage():

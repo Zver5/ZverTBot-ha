@@ -38,7 +38,7 @@ class SSHStatusResponseError(SSHStatusError):
 
 
 class SSHStatusClient:
-    """System OpenSSH client for VPS status."""
+    """Isolated system OpenSSH client for VPS status."""
 
     def __init__(
         self,
@@ -56,6 +56,8 @@ class SSHStatusClient:
     def _ssh_command(self, executable: str | None = None) -> list[str]:
         return [
             executable or shutil.which("ssh") or "/usr/bin/ssh",
+            "-F",
+            "/dev/null",
             "-i",
             self.key_path,
             "-p",
@@ -71,7 +73,26 @@ class SSHStatusClient:
             "-o",
             "ServerAliveCountMax=3",
             "-o",
+            "IdentitiesOnly=yes",
+            "-o",
+            "IdentityAgent=none",
+            "-o",
+            "ClearAllForwardings=yes",
+            "-o",
+            "PermitLocalCommand=no",
+            "-o",
+            "ProxyCommand=none",
+            "-o",
+            "ProxyJump=none",
+            "-o",
+            "ControlMaster=no",
+            "-o",
+            "ControlPath=none",
+            "-o",
+            "ControlPersist=no",
+            "-o",
             "StrictHostKeyChecking=accept-new",
+            "--",
             f"{self.username}@{self.host}",
             (
                 f"curl --fail --silent --show-error --max-time 15 "
@@ -136,6 +157,7 @@ class SSHStatusClient:
                     command,
                     capture_output=True,
                     text=True,
+                    stdin=subprocess.DEVNULL,
                     timeout=30,
                     check=False,
                 )
