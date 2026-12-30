@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1080" viewBox="0 0 1600 1080" role="img" aria-labelledby="title desc">
+<title id="title">Архитектура ZverTBot-ha</title>
+<desc id="desc">Два способа получения локального JSON-статуса VPS в Home Assistant: через заранее настроенный SSH-туннель и через прямой SSH с удалённым чтением локального endpoint.</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8fbff"/><stop offset="1" stop-color="#eef3fa"/></linearGradient>
+  <linearGradient id="ha" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e7f2ff"/><stop offset="1" stop-color="#d9eaff"/></linearGradient>
+  <linearGradient id="vps" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e7f8f1"/><stop offset="1" stop-color="#d7f0e5"/></linearGradient>
+  <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#17324d" flood-opacity=".10"/></filter>
+  <marker id="arrowBlue" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1 L11 6 L1 11 Z" fill="#2878c8"/></marker>
+  <marker id="arrowGreen" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1 L11 6 L1 11 Z" fill="#16845d"/></marker>
+  <marker id="arrowSlate" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1 L11 6 L1 11 Z" fill="#64748b"/></marker>
+  <style>
+    text{font-family:Inter,Segoe UI,Arial,sans-serif;fill:#172b43}
+    .h1{font-size:38px;font-weight:750;letter-spacing:-.6px}
+    .sub{font-size:18px;fill:#52657b}
+    .section{font-size:23px;font-weight:700}
+    .head{font-size:20px;font-weight:700}
+    .body{font-size:17px}
+    .small{font-size:15px;fill:#53677d}
+    .tiny{font-size:13px;fill:#60748a}
+    .label{font-size:14px;font-weight:700;letter-spacing:.7px}
+    .card{fill:#fff;stroke:#d7e1ed;stroke-width:2}
+    .lineBlue{fill:none;stroke:#2878c8;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;marker-end:url(#arrowBlue)}
+    .lineGreen{fill:none;stroke:#16845d;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;marker-end:url(#arrowGreen)}
+    .lineSlate{fill:none;stroke:#64748b;stroke-width:3;stroke-linecap:round;stroke-dasharray:9 9;marker-end:url(#arrowSlate)}
+  </style>
+</defs>
+<rect width="1600" height="1080" rx="28" fill="url(#bg)"/>
+<text x="80" y="82" class="h1">Как ZverTBot-ha получает данные</text>
+<text x="80" y="119" class="sub">Два транспорта · один локальный status endpoint · единый координатор Home Assistant</text>
+
+<rect x="70" y="165" width="670" height="700" rx="24" fill="url(#ha)" stroke="#b8d5f3" stroke-width="2" filter="url(#shadow)"/>
+<rect x="100" y="195" width="56" height="56" rx="14" fill="#fff" stroke="#9fc6ed" stroke-width="2"/>
+<path d="M112 224 L128 210 L144 224 V241 H133 V229 H123 V241 H112 Z" fill="#2878c8"/>
+<text x="175" y="222" class="section">Home Assistant</text>
+<text x="175" y="250" class="small">Интеграция ZverTBot-ha</text>
+
+<rect x="105" y="290" width="600" height="120" rx="17" class="card"/>
+<text x="135" y="327" class="head">Транспортный слой</text>
+<rect x="135" y="348" width="245" height="40" rx="10" fill="#eaf4ff" stroke="#a9cdef"/>
+<text x="257" y="374" text-anchor="middle" class="body">HTTP-клиент · tunnel</text>
+<rect x="400" y="348" width="275" height="40" rx="10" fill="#eaf4ff" stroke="#a9cdef"/>
+<text x="537" y="374" text-anchor="middle" class="body">OpenSSH · direct SSH</text>
+
+<rect x="105" y="455" width="600" height="155" rx="17" class="card"/>
+<text x="135" y="493" class="head">ZverTBotCoordinator</text>
+<text x="135" y="526" class="body">Опрос · проверка ответа · нормализация JSON</text>
+<text x="135" y="557" class="body">Состояние соединения · ошибки · повторные попытки</text>
+<text x="135" y="584" class="small">Интервал 30–3600 с · по умолчанию 60 с</text>
+
+<rect x="105" y="655" width="600" height="170" rx="17" class="card"/>
+<text x="135" y="694" class="head">Сущности и интерфейс</text>
+<rect x="135" y="715" width="165" height="76" rx="11" fill="#f3f8ff" stroke="#c6d9ee"/>
+<text x="217" y="744" text-anchor="middle" class="body">Sensors</text>
+<text x="217" y="768" text-anchor="middle" class="small">метрики и клиенты</text>
+<rect x="322" y="715" width="165" height="76" rx="11" fill="#f3f8ff" stroke="#c6d9ee"/>
+<text x="404" y="744" text-anchor="middle" class="body">Binary sensors</text>
+<text x="404" y="768" text-anchor="middle" class="small">связь и службы</text>
+<rect x="509" y="715" width="165" height="76" rx="11" fill="#f3f8ff" stroke="#c6d9ee"/>
+<text x="591" y="744" text-anchor="middle" class="body">Panel V4</text>
+<text x="591" y="768" text-anchor="middle" class="small">несколько VPS</text>
+
+<rect x="930" y="165" width="600" height="700" rx="24" fill="url(#vps)" stroke="#b9dfce" stroke-width="2" filter="url(#shadow)"/>
+<rect x="965" y="195" width="56" height="56" rx="14" fill="#fff" stroke="#a8d7c2" stroke-width="2"/>
+<rect x="980" y="207" width="27" height="7" rx="3" fill="#16845d"/>
+<rect x="980" y="220" width="27" height="7" rx="3" fill="#16845d"/>
+<rect x="980" y="233" width="27" height="7" rx="3" fill="#16845d"/>
+<text x="1040" y="222" class="section">VPS</text>
+<text x="1040" y="250" class="small">Серверный ZverTBot</text>
+
+<rect x="970" y="315" width="520" height="155" rx="17" class="card"/>
+<text x="1005" y="355" class="head">ZverTBot status endpoint</text>
+<text x="1005" y="390" class="body">127.0.0.1:8080</text>
+<text x="1005" y="421" class="body">/vps-status.json</text>
+<text x="1005" y="449" class="small">JSON формируется серверной частью</text>
+
+<rect x="970" y="535" width="520" height="135" rx="17" class="card"/>
+<text x="1005" y="575" class="head">Источники серверных данных</text>
+<text x="1005" y="609" class="body">Система · службы · backup · Fail2Ban</text>
+<text x="1005" y="639" class="body">AWG · Xray/VLESS · Hysteria · NaiveProxy</text>
+
+<rect x="970" y="720" width="520" height="95" rx="17" fill="#f4fbf7" stroke="#b9dfce" stroke-width="2"/>
+<text x="1005" y="758" class="head">Локальный HTTP endpoint</text>
+<text x="1005" y="787" class="small">Без публикации отдельного HTTP-порта в интернет</text>
+
+<path d="M380 368 H840 V390 H965" class="lineBlue"/>
+<rect x="760" y="290" width="150" height="72" rx="12" fill="#fff" stroke="#a9cdef" stroke-width="2"/>
+<text x="835" y="318" text-anchor="middle" class="label">ПУТЬ A</text>
+<text x="835" y="343" text-anchor="middle" class="small">HTTP через туннель</text>
+
+<path d="M537 410 V435 H840 V450 H965" class="lineGreen"/>
+<rect x="760" y="455" width="150" height="75" rx="12" fill="#fff" stroke="#a9d8c3" stroke-width="2"/>
+<text x="835" y="483" text-anchor="middle" class="label">ПУТЬ B</text>
+<text x="835" y="507" text-anchor="middle" class="small">Прямой SSH</text>
+
+<path d="M965 435 H880 V565 H710" class="lineSlate"/>
+<text x="815" y="552" text-anchor="middle" class="tiny">JSON-ответ</text>
+<path d="M405 610 V655" class="lineBlue"/>
+
+<rect x="75" y="900" width="700" height="115" rx="17" fill="#fff" stroke="#c8d8e9" stroke-width="2"/>
+<text x="105" y="938" class="head">Путь A · существующий SSH-туннель</text>
+<text x="105" y="972" class="body">Туннель создаётся и обслуживается отдельно; интеграция только делает HTTP-запрос.</text>
+<text x="105" y="997" class="small">Обычно URL на стороне HA: http://127.0.0.1:8080/vps-status.json</text>
+
+<rect x="825" y="900" width="705" height="115" rx="17" fill="#fff" stroke="#c8d8e9" stroke-width="2"/>
+<text x="855" y="938" class="head">Путь B · прямое SSH</text>
+<text x="855" y="972" class="body">Home Assistant запускает OpenSSH; удалённая команда читает endpoint VPS по loopback.</text>
+<text x="855" y="997" class="small">После SSH-сбоя пауза 10 минут; кнопка Reconnect сбрасывает её.</text>
+
+<text x="80" y="1050" class="tiny">ZverTBot-ha получает и представляет статус; сбор данных и управление службами остаются на стороне ZverTBot/VPS.</text>
+</svg>
