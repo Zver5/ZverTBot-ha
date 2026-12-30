@@ -14,7 +14,7 @@ from .coordinator import ZverTBotCoordinator
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities) -> None:
     coordinator: ZverTBotCoordinator = hass.data[DOMAIN][entry.entry_id]
-    initial_services = coordinator.data.get("services", {})
+    initial_services = (coordinator.data or {}).get("services", {})
     known_services = {
         name for name in initial_services if isinstance(name, str)
     } if isinstance(initial_services, dict) else set()
@@ -27,7 +27,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
     async_add_entities(entities)
 
     def add_new_services() -> None:
-        services = coordinator.data.get("services", {})
+        services = (coordinator.data or {}).get("services", {})
         if not isinstance(services, dict):
             return
 
@@ -121,7 +121,7 @@ class VPSServiceBinarySensor(CoordinatorEntity[ZverTBotCoordinator], BinarySenso
     def available(self) -> bool:
         return (
             super().available
-            and self.service_name in self.coordinator.data.get("services", {})
+            and self.service_name in (self.coordinator.data or {}).get("services", {})
         )
 
     @property

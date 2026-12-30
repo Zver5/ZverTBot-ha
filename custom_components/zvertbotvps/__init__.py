@@ -65,8 +65,12 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     coordinator = ZverTBotCoordinator(hass, entry)
-    await coordinator.async_config_entry_first_refresh()
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
+
+    # A failed first poll must not prevent diagnostic entities from loading.
+    # async_refresh records UpdateFailed on the coordinator instead of raising
+    # ConfigEntryNotReady as async_config_entry_first_refresh would.
+    await coordinator.async_refresh()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
