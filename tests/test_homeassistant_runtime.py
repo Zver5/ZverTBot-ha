@@ -135,7 +135,7 @@ async def test_config_entry_loads_and_exposes_connection_sensor_when_vps_unavail
     assert connection_entity.domain == "binary_sensor"
     state = hass.states.get(connection_entity.entity_id)
     assert state is not None
-    assert state.state == "off"
+    assert state.state == "unknown"
 
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
