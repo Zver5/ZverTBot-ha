@@ -6,6 +6,7 @@
     ".": {
       "release-type": "simple",
       "package-name": "zvertbotvps",
+      "include-component-in-tag": false,
       "changelog-path": "CHANGELOG.md",
       "extra-files": [
         {
