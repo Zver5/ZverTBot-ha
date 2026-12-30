@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from math import isfinite
 from pathlib import Path
 import re
 from typing import Any
@@ -40,15 +41,29 @@ def _device_info(coordinator: ZverTBotCoordinator) -> dict[str, Any]:
 
 
 def _parse_bytes(value: Any) -> float | None:
-    if value is None or value == "":
+    """Parse a byte count without allowing malformed upstream data to raise."""
+    if value is None or value == "" or isinstance(value, bool):
         return None
     if isinstance(value, (int, float)):
-        return float(value)
+        number = float(value)
+        return number if isfinite(number) and number >= 0 else None
+
     text = str(value).strip().replace(",", ".")
-    match = re.fullmatch(r"([0-9.]+)\s*([kmgt]?i?b)?", text, re.IGNORECASE)
+    match = re.fullmatch(
+        r"((?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+))\s*([kmgt]?i?b)?",
+        text,
+        re.IGNORECASE,
+    )
     if not match:
         return None
-    number = float(match.group(1))
+
+    try:
+        number = float(match.group(1))
+    except ValueError:
+        return None
+    if not isfinite(number) or number < 0:
+        return None
+
     unit = (match.group(2) or "b").lower()
     return number * _UNIT_MULTIPLIERS.get(unit, 1)
 
