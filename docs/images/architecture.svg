@@ -103,7 +103,7 @@
 <text x="1102" y="910" class="muted">Устаревший статус не выдаётся как актуальный</text>
 
 <!-- Two transport paths -->
-<path d="M770 445 H1060" class="routeA"/>
+<path d="M405 458 H1060" class="routeA"/>
 <rect x="805" y="365" width="205" height="58" rx="15" fill="#153552" stroke="#438dc2" stroke-width="1.8"/>
 <text x="907" y="390" text-anchor="middle" class="pill" fill="#80d3ff">ПУТЬ A</text>
 <text x="907" y="412" text-anchor="middle" class="micro">HTTP через туннель</text>
