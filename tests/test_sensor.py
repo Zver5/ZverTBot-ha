@@ -376,3 +376,20 @@ def test_naiveproxy_sensor_returns_unknown_when_count_is_unavailable():
     sensor = object.__new__(module.VPSNaiveProxyClientsSensor)
     sensor.coordinator = Coordinator()
     assert sensor.native_value is None
+
+
+
+def test_parse_bytes_rejects_malformed_and_non_finite_values():
+    module = load_sensor_module()
+
+    for value in ("1..5 GB", "1.2.3 MB", "NaN GB", "inf MB", "-1 GB", True):
+        assert module._parse_bytes(value) is None
+
+
+def test_parse_bytes_accepts_valid_decimal_values_and_units():
+    module = load_sensor_module()
+
+    assert module._parse_bytes("1.5 GB") == 1.5 * 1024**3
+    assert module._parse_bytes("1,5 MB") == 1.5 * 1024**2
+    assert module._parse_bytes(".5 KiB") == 0.5 * 1024
+    assert module._parse_bytes(1024) == 1024.0
