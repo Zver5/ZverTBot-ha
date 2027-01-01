@@ -36,7 +36,7 @@ jobs:
         with:
           node-version: "22"
       - name: Install test dependencies
-        run: python -m pip install --upgrade pytest pytest-homeassistant-custom-component
+        run: python -m pip install --upgrade pytest pytest-homeassistant-custom-component 'probatio>=0.13,<0.14'
       - name: Run Home Assistant runtime tests
         run: python -m pytest -q -o asyncio_mode=auto tests/test_homeassistant_runtime.py
       - name: Run test suite
