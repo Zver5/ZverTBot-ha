@@ -253,34 +253,3 @@ def test_normalize_status_keeps_missing_or_invalid_naiveproxy_count_unknown():
     assert missing["naiveproxy"]["users_count"] is None
     assert invalid["naiveproxy"]["users_count"] is None
     assert boolean["naiveproxy"]["users_count"] is None
-
-
-def test_normalize_status_prefers_valid_naiveproxy_users_count():
-    data = normalize_status({
-        "naiveproxy": {
-            "users_count": 7,
-            "users": ["alice", "bob"],
-            "clients": [{"name": "alice"}],
-        }
-    })
-    assert data["naiveproxy"]["users_count"] == 7
-
-
-def test_normalize_status_derives_naiveproxy_count_from_user_list():
-    data = normalize_status({
-        "naiveproxy": {
-            "users": ["alice", {"name": "bob"}, {"password": "discard"}],
-        }
-    })
-    assert data["naiveproxy"]["users_count"] == 2
-
-
-def test_normalize_status_keeps_missing_or_invalid_naiveproxy_count_unknown():
-    missing = normalize_status({"naiveproxy": {}})
-    invalid = normalize_status({
-        "naiveproxy": {"users_count": -1, "users": "not-a-list"}
-    })
-    boolean = normalize_status({"naiveproxy": {"users_count": True}})
-    assert missing["naiveproxy"]["users_count"] is None
-    assert invalid["naiveproxy"]["users_count"] is None
-    assert boolean["naiveproxy"]["users_count"] is None
