@@ -1,135 +1,131 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1240" viewBox="0 0 1800 1240" role="img" aria-labelledby="title desc">
-<title id="title">Архитектура ZverTBot-ha — тёмная схема</title>
-<desc id="desc">Home Assistant получает статус VPS одним из двух способов: HTTP через уже настроенный SSH-туннель или прямой SSH с удалённым чтением локального HTTP endpoint. Серверный сборщик обновляет JSON каждые три минуты.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1120" viewBox="0 0 1800 1120" role="img" aria-labelledby="title desc">
+<title id="title">Архитектура ZverTBot-ha</title>
+<desc id="desc">Home Assistant получает статус VPS через существующий SSH-туннель по HTTP или через прямой OpenSSH с удалённым чтением локального endpoint. Серверный сборщик обновляет JSON каждые три минуты. Координатор Home Assistant опрашивает выбранный транспорт и передаёт данные сущностям.</desc>
 <defs>
-  <linearGradient id="background" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#080f1c"/><stop offset=".55" stop-color="#101c2d"/><stop offset="1" stop-color="#091522"/></linearGradient>
-  <linearGradient id="haPanel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#142943"/><stop offset="1" stop-color="#102238"/></linearGradient>
-  <linearGradient id="vpsPanel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#12332f"/><stop offset="1" stop-color="#102923"/></linearGradient>
-  <linearGradient id="blueCard" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b3d60"/><stop offset="1" stop-color="#172e49"/></linearGradient>
-  <linearGradient id="greenCard" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b493d"/><stop offset="1" stop-color="#15382f"/></linearGradient>
-  <linearGradient id="routeBlue" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#49a7ff"/><stop offset="1" stop-color="#68d5ff"/></linearGradient>
-  <linearGradient id="routeGreen" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#39d6a0"/><stop offset="1" stop-color="#8be6bd"/></linearGradient>
-  <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#020812" flood-opacity=".38"/></filter>
-  <marker id="arrowBlue" markerWidth="13" markerHeight="13" refX="10" refY="6" orient="auto"><path d="M1 1 L11 6 L1 11 Z" fill="#68c7ff"/></marker>
-  <marker id="arrowGreen" markerWidth="13" markerHeight="13" refX="10" refY="6" orient="auto"><path d="M1 1 L11 6 L1 11 Z" fill="#70e0b2"/></marker>
-  <marker id="arrowWhite" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1 L11 6 L1 11 Z" fill="#a8bacd"/></marker>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#07111f"/><stop offset=".55" stop-color="#0d1b2c"/><stop offset="1" stop-color="#091522"/></linearGradient>
+  <linearGradient id="ha" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#142d49"/><stop offset="1" stop-color="#102238"/></linearGradient>
+  <linearGradient id="vps" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#15382f"/><stop offset="1" stop-color="#102820"/></linearGradient>
+  <linearGradient id="blue" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#328cff"/><stop offset="1" stop-color="#64d2ff"/></linearGradient>
+  <linearGradient id="green" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#22bd91"/><stop offset="1" stop-color="#8ae6bb"/></linearGradient>
+  <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#020812" flood-opacity=".42"/></filter>
+  <marker id="ab" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1L11 6L1 11Z" fill="#64c8ff"/></marker>
+  <marker id="ag" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1L11 6L1 11Z" fill="#70ddb0"/></marker>
+  <marker id="ar" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1L11 6L1 11Z" fill="#b5c5d8"/></marker>
   <style>
     text{font-family:Inter,"Segoe UI",Arial,sans-serif;fill:#edf5ff}
-    .title{font-size:48px;font-weight:760;letter-spacing:-1px}
-    .subtitle{font-size:21px;fill:#a8bbd0}
-    .panelTitle{font-size:29px;font-weight:730}
-    .panelSub{font-size:17px;fill:#a8bbd0}
-    .cardTitle{font-size:23px;font-weight:700}
+    .h1{font-size:48px;font-weight:760;letter-spacing:-1.2px}
+    .sub{font-size:21px;fill:#a8bbd0}
+    .section{font-size:27px;font-weight:730}
+    .head{font-size:22px;font-weight:700}
     .body{font-size:18px;fill:#d7e4f2}
     .muted{font-size:16px;fill:#9db1c7}
-    .micro{font-size:14px;fill:#8fa5bc}
-    .pill{font-size:15px;font-weight:750;letter-spacing:1px}
-    .panel{stroke-width:2}
-    .inner{fill:#13263a;stroke:#2a4662;stroke-width:1.6}
-    .innerGreen{fill:#15352e;stroke:#2d6654;stroke-width:1.6}
-    .routeA{fill:none;stroke:url(#routeBlue);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;marker-end:url(#arrowBlue)}
-    .routeB{fill:none;stroke:url(#routeGreen);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;marker-end:url(#arrowGreen)}
-    .response{fill:none;stroke:#a8bacd;stroke-width:3;stroke-linecap:round;stroke-dasharray:10 10;marker-end:url(#arrowWhite)}
+    .small{font-size:14px;fill:#91a7be}
+    .tag{font-size:14px;font-weight:750;letter-spacing:1px}
+    .panel{stroke-width:1.8}
+    .inner{fill:#13283e;stroke:#2c4c69;stroke-width:1.4}
+    .innerG{fill:#15372e;stroke:#326b56;stroke-width:1.4}
+    .routeA{fill:none;stroke:url(#blue);stroke-width:5;stroke-linecap:round;marker-end:url(#ab)}
+    .routeB{fill:none;stroke:url(#green);stroke-width:5;stroke-linecap:round;marker-end:url(#ag)}
+    .response{fill:none;stroke:#b5c5d8;stroke-width:2.5;stroke-dasharray:8 9;stroke-linecap:round;marker-end:url(#ar)}
   </style>
 </defs>
-<rect width="1800" height="1240" fill="url(#background)"/>
-<circle cx="1580" cy="90" r="240" fill="#1b4770" opacity=".10"/>
-<circle cx="180" cy="1120" r="260" fill="#16745b" opacity=".09"/>
+<rect width="1800" height="1120" fill="url(#bg)"/>
+<circle cx="1580" cy="90" r="250" fill="#1d5b87" opacity=".10"/>
+<circle cx="120" cy="1020" r="230" fill="#14785b" opacity=".08"/>
+<text x="84" y="92" class="h1">Как работает ZverTBot-ha</text>
+<text x="87" y="132" class="sub">Два транспорта получения статуса · один серверный endpoint · единый координатор Home Assistant</text>
+<path d="M84 166H1716" stroke="#263b52" stroke-width="2"/>
 
-<text x="90" y="100" class="title">Как работает ZverTBot-ha</text>
-<text x="92" y="140" class="subtitle">Два способа подключения · один status endpoint · единая модель данных в Home Assistant</text>
-<rect x="90" y="174" width="1620" height="2" rx="1" fill="#26394f"/>
+<!-- Home Assistant column -->
+<rect x="70" y="215" width="430" height="700" rx="26" fill="url(#ha)" stroke="#32638d" class="panel" filter="url(#shadow)"/>
+<rect x="102" y="248" width="54" height="54" rx="15" fill="#1b4770" stroke="#5599ce"/>
+<path d="M112 276L129 261L146 276V292H135V281H123V292H112Z" fill="#9bd8ff"/>
+<text x="176" y="274" class="section">Home Assistant</text>
+<text x="176" y="302" class="muted">Интеграция ZverTBot-ha</text>
 
-<!-- Home Assistant -->
-<rect x="70" y="220" width="700" height="760" rx="28" fill="url(#haPanel)" stroke="#2d5a82" class="panel" filter="url(#shadow)"/>
-<rect x="105" y="255" width="58" height="58" rx="16" fill="#1c4770" stroke="#4b8cc1"/>
-<path d="M116 285 L134 269 L152 285 V302 H140 V289 H128 V302 H116 Z" fill="#8bd0ff"/>
-<text x="184" y="283" class="panelTitle">Home Assistant</text>
-<text x="184" y="311" class="panelSub">Интеграция ZverTBot-ha</text>
+<rect x="102" y="350" width="366" height="130" rx="17" class="inner"/>
+<text x="128" y="390" class="head">Транспортный слой</text>
+<text x="128" y="424" class="body">Выбранный способ подключения</text>
+<text x="128" y="454" class="muted">HTTP через туннель или OpenSSH</text>
 
-<rect x="110" y="360" width="620" height="155" rx="19" class="inner"/>
-<text x="142" y="402" class="cardTitle">Транспортный слой</text>
-<rect x="140" y="430" width="265" height="56" rx="12" fill="#173958" stroke="#3d83b7"/>
-<circle cx="164" cy="458" r="7" fill="#69c8ff"/>
-<text x="184" y="465" class="body">HTTP · через туннель</text>
-<rect x="425" y="430" width="275" height="56" rx="12" fill="#173958" stroke="#3d83b7"/>
-<circle cx="449" cy="458" r="7" fill="#69c8ff"/>
-<text x="469" y="465" class="body">OpenSSH · напрямую</text>
+<rect x="102" y="515" width="366" height="165" rx="17" class="inner"/>
+<text x="128" y="557" class="head">ZverTBotCoordinator</text>
+<text x="128" y="594" class="body">Периодический опрос</text>
+<text x="128" y="624" class="body">Проверка и нормализация JSON</text>
+<rect x="128" y="642" width="206" height="24" rx="12" fill="#203f5b"/>
+<text x="231" y="659" text-anchor="middle" class="small">60 с по умолчанию</text>
 
-<rect x="110" y="555" width="620" height="170" rx="19" class="inner"/>
-<text x="142" y="600" class="cardTitle">ZverTBotCoordinator</text>
-<text x="142" y="638" class="body">Запрашивает данные и проверяет ответ</text>
-<text x="142" y="670" class="body">Нормализует JSON, хранит состояние и ошибки</text>
-<rect x="142" y="686" width="270" height="25" rx="12" fill="#203d58"/>
-<text x="277" y="704" text-anchor="middle" class="micro">Опрос: 60 с по умолчанию</text>
+<rect x="102" y="715" width="366" height="165" rx="17" class="inner"/>
+<text x="128" y="756" class="head">Данные Home Assistant</text>
+<rect x="128" y="778" width="145" height="76" rx="12" fill="#172f49" stroke="#355a7b"/>
+<text x="200" y="809" text-anchor="middle" class="body">Sensors</text>
+<text x="200" y="834" text-anchor="middle" class="small">метрики, клиенты</text>
+<rect x="289" y="778" width="151" height="76" rx="12" fill="#172f49" stroke="#355a7b"/>
+<text x="364" y="809" text-anchor="middle" class="body">Binary sensors</text>
+<text x="364" y="834" text-anchor="middle" class="small">связь, службы</text>
 
-<rect x="110" y="765" width="620" height="175" rx="19" class="inner"/>
-<text x="142" y="808" class="cardTitle">Сущности и интерфейс</text>
-<rect x="140" y="830" width="170" height="78" rx="12" fill="#172f49" stroke="#355a7b"/>
-<text x="225" y="861" text-anchor="middle" class="body">Sensors</text>
-<text x="225" y="887" text-anchor="middle" class="micro">метрики, клиенты</text>
-<rect x="330" y="830" width="180" height="78" rx="12" fill="#172f49" stroke="#355a7b"/>
-<text x="420" y="861" text-anchor="middle" class="body">Binary sensors</text>
-<text x="420" y="887" text-anchor="middle" class="micro">связь, службы</text>
-<rect x="530" y="830" width="170" height="78" rx="12" fill="#172f49" stroke="#355a7b"/>
-<text x="615" y="861" text-anchor="middle" class="body">Panel V4</text>
-<text x="615" y="887" text-anchor="middle" class="micro">несколько VPS</text>
+<!-- Transport lane cards -->
+<rect x="620" y="215" width="560" height="290" rx="24" fill="#10243a" stroke="#3576a6" class="panel" filter="url(#shadow)"/>
+<rect x="652" y="246" width="92" height="28" rx="14" fill="#153b5c"/>
+<text x="698" y="265" text-anchor="middle" class="tag" fill="#83d2ff">ПУТЬ A</text>
+<text x="652" y="316" class="section">Существующий SSH-туннель</text>
+<text x="652" y="357" class="body">HTTP GET к URL, доступному из Home Assistant</text>
+<text x="652" y="390" class="muted">Туннель заранее создаёт и обслуживает внешняя система</text>
+<rect x="652" y="425" width="492" height="48" rx="12" fill="#173958" stroke="#3b7eaf"/>
+<text x="898" y="456" text-anchor="middle" class="body">HTTP(S) → port forwarding → локальный endpoint</text>
+
+<rect x="620" y="555" width="560" height="290" rx="24" fill="#102a26" stroke="#34745f" class="panel" filter="url(#shadow)"/>
+<rect x="652" y="586" width="92" height="28" rx="14" fill="#194638"/>
+<text x="698" y="605" text-anchor="middle" class="tag" fill="#8ce5bd">ПУТЬ B</text>
+<text x="652" y="656" class="section">Прямое SSH-подключение</text>
+<text x="652" y="697" class="body">OpenSSH запускается на стороне Home Assistant</text>
+<text x="652" y="730" class="muted">Удалённая команда curl читает endpoint на VPS</text>
+<rect x="652" y="765" width="492" height="48" rx="12" fill="#194237" stroke="#367b63"/>
+<text x="898" y="796" text-anchor="middle" class="body">OpenSSH → remote curl → localhost endpoint</text>
 
 <!-- VPS -->
-<rect x="1030" y="220" width="700" height="760" rx="28" fill="url(#vpsPanel)" stroke="#34745f" class="panel" filter="url(#shadow)"/>
-<rect x="1065" y="255" width="58" height="58" rx="16" fill="#1b4a3c" stroke="#4e9a7e"/>
-<rect x="1081" y="269" width="27" height="7" rx="3" fill="#8ae5bd"/>
-<rect x="1081" y="281" width="27" height="7" rx="3" fill="#8ae5bd"/>
-<rect x="1081" y="293" width="27" height="7" rx="3" fill="#8ae5bd"/>
-<text x="1144" y="283" class="panelTitle">VPS · ZverTBot</text>
-<text x="1144" y="311" class="panelSub">Сбор метрик и локальный endpoint</text>
+<rect x="1300" y="215" width="430" height="700" rx="26" fill="url(#vps)" stroke="#3c8068" class="panel" filter="url(#shadow)"/>
+<rect x="1332" y="248" width="54" height="54" rx="15" fill="#1b4a3c" stroke="#559a7e"/>
+<rect x="1347" y="260" width="25" height="6" rx="3" fill="#9ae8c3"/>
+<rect x="1347" y="272" width="25" height="6" rx="3" fill="#9ae8c3"/>
+<rect x="1347" y="284" width="25" height="6" rx="3" fill="#9ae8c3"/>
+<text x="1406" y="274" class="section">VPS · ZverTBot</text>
+<text x="1406" y="302" class="muted">Серверная сторона</text>
 
-<rect x="1070" y="360" width="620" height="190" rx="19" class="innerGreen"/>
-<text x="1102" y="405" class="cardTitle">Status endpoint</text>
-<text x="1102" y="447" class="body">127.0.0.1:8080</text>
-<text x="1102" y="481" class="body">/vps-status.json</text>
-<rect x="1102" y="502" width="260" height="28" rx="14" fill="#1b493c"/>
-<text x="1232" y="522" text-anchor="middle" class="micro">stats-http.service</text>
-<text x="1655" y="522" text-anchor="end" class="micro">только loopback</text>
+<rect x="1332" y="350" width="366" height="175" rx="17" class="innerG"/>
+<text x="1358" y="391" class="head">Status endpoint</text>
+<text x="1358" y="430" class="body">127.0.0.1:8080</text>
+<text x="1358" y="461" class="body">/vps-status.json</text>
+<rect x="1358" y="482" width="190" height="25" rx="12" fill="#1d4b3d"/>
+<text x="1453" y="500" text-anchor="middle" class="small">stats-http.service</text>
+<text x="1674" y="500" text-anchor="end" class="small">loopback only</text>
 
-<rect x="1070" y="590" width="620" height="160" rx="19" class="innerGreen"/>
-<text x="1102" y="635" class="cardTitle">Сборщик статистики</text>
-<text x="1102" y="675" class="body">vps-stats.timer · каждые 3 минуты</text>
-<text x="1102" y="710" class="muted">Система · VPN · службы · backup · Fail2Ban</text>
+<rect x="1332" y="560" width="366" height="145" rx="17" class="innerG"/>
+<text x="1358" y="601" class="head">Сбор статистики</text>
+<text x="1358" y="640" class="body">vps-stats.timer</text>
+<text x="1358" y="671" class="muted">Обновление каждые 3 минуты</text>
 
-<rect x="1070" y="790" width="620" height="150" rx="19" fill="#122f29" stroke="#34745f" stroke-width="1.6"/>
-<text x="1102" y="835" class="cardTitle">Контроль актуальности данных</text>
-<text x="1102" y="875" class="body">Данные старше 10 минут → HTTP 503</text>
-<text x="1102" y="910" class="muted">Устаревший статус не выдаётся как актуальный</text>
+<rect x="1332" y="740" width="366" height="140" rx="17" fill="#122f29" stroke="#326b56" stroke-width="1.4"/>
+<text x="1358" y="781" class="head">Проверка свежести</text>
+<text x="1358" y="820" class="body">Старше 10 минут → HTTP 503</text>
+<text x="1358" y="850" class="small">Устаревший статус не выдаётся</text>
 
-<!-- Connection routes: smooth lines without arrowheads, following the user's reference sketch. -->
-<path d="M272 486 C410 520 520 590 680 560 S930 480 1060 458"
-      fill="none" stroke="#1769ff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="590" y="575" text-anchor="middle" font-size="27" font-weight="750" fill="#438dff">ПУТЬ A</text>
-<path d="M560 430 C640 330 790 330 900 355 S1010 385 1060 390"
-      fill="none" stroke="#ef2020" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="735" y="330" text-anchor="middle" font-size="27" font-weight="750" fill="#ff3434">ПУТЬ B</text>
+<!-- Requests: each lane is distinct and never crosses a card -->
+<path d="M468 405H620" class="routeA"/>
+<path d="M1180 405H1300" class="routeA"/>
+<path d="M468 700H620" class="routeB"/>
+<path d="M1180 700H1300" class="routeB"/>
 
-<!-- Return payload -->
-<path d="M1030 625 H960 V660 H770" class="response"/>
-<rect x="830" y="674" width="130" height="32" rx="16" fill="#1a2a3d" stroke="#5d748d"/>
-<text x="895" y="696" text-anchor="middle" class="micro">JSON-ответ</text>
-<path d="M420 725 V760" class="response"/>
+<!-- Response legend / flow note -->
+<path d="M1300 895H1180" class="response"/>
+<path d="M620 895H500" class="response"/>
+<rect x="700" y="872" width="400" height="44" rx="22" fill="#1a2a3d" stroke="#526a82"/>
+<text x="900" y="900" text-anchor="middle" class="body">Ответ: JSON со статусом VPS</text>
 
-<!-- Explanatory footer cards -->
-<rect x="70" y="1020" width="790" height="145" rx="20" fill="#101f31" stroke="#315675" stroke-width="1.5"/>
-<rect x="100" y="1045" width="92" height="30" rx="15" fill="#173b5b"/>
-<text x="146" y="1066" text-anchor="middle" class="pill" fill="#83d2ff">ПУТЬ A</text>
-<text x="215" y="1067" class="cardTitle">Уже настроенный SSH-туннель</text>
-<text x="100" y="1110" class="body">Туннель создаётся отдельно. Интеграция обращается</text>
-<text x="100" y="1140" class="body">к локальному HTTP-адресу через него.</text>
-
-<rect x="940" y="1020" width="790" height="145" rx="20" fill="#101f31" stroke="#34745f" stroke-width="1.5"/>
-<rect x="970" y="1045" width="92" height="30" rx="15" fill="#542126"/>
-<text x="1016" y="1066" text-anchor="middle" class="pill" fill="#ff7777">ПУТЬ B</text>
-<text x="1085" y="1067" class="cardTitle">Прямое SSH-подключение</text>
-<text x="970" y="1110" class="body">Home Assistant запускает OpenSSH; удалённая команда</text>
-<text x="970" y="1140" class="body">читает локальный endpoint на самом VPS.</text>
-
-<text x="90" y="1205" class="micro">Интеграция получает и отображает статус. Сбор данных и управление службами выполняются на стороне ZverTBot/VPS.</text>
+<!-- Footer -->
+<rect x="70" y="965" width="1660" height="100" rx="20" fill="#101f31" stroke="#2d465f" stroke-width="1.4"/>
+<text x="105" y="1007" class="head">Один опрос обслуживает все сущности</text>
+<text x="105" y="1038" class="muted">Интеграция получает уже сформированный статус. Она не собирает метрики на VPS, не управляет VPN-службами и не создаёт внешний HTTP-доступ.</text>
+<text x="1690" y="1008" text-anchor="end" class="small">Polling · не real-time push</text>
+<text x="1690" y="1038" text-anchor="end" class="small">Интервал HA настраивается: 30–3600 с</text>
 </svg>
