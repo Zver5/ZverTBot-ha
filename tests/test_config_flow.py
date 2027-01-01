@@ -2,14 +2,10 @@ from __future__ import annotations
 
 from unittest.mock import AsyncMock, patch
 
-import pytest
 from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.zvertbotvps.const import DOMAIN, MODE_SSH, MODE_TUNNEL
-
-
-pytest_plugins = ["pytest_homeassistant_custom_component"]
 
 
 @pytest.fixture
