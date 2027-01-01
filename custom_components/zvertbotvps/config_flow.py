@@ -100,6 +100,16 @@ class ZverTBotConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             try:
+                user_input = {
+                    **user_input,
+                    "status_url": validate_status_url(user_input["status_url"]),
+                }
+            except vol.Invalid:
+                errors["status_url"] = "invalid_status_url"
+
+            try:
+                if errors:
+                    raise InvalidResponse
                 data = await self._test_tunnel(user_input)
             except CannotConnect:
                 errors["base"] = "cannot_connect"
@@ -125,7 +135,7 @@ class ZverTBotConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             step_id="tunnel",
             data_schema=vol.Schema(
                 {
-                    vol.Required("status_url", default=DEFAULT_STATUS_URL): validate_status_url,
+                    vol.Required("status_url", default=DEFAULT_STATUS_URL): str,
                     vol.Required("poll_interval", default=DEFAULT_POLL_INTERVAL): vol.All(vol.Coerce(int), vol.Range(min=MIN_POLL_INTERVAL, max=MAX_POLL_INTERVAL)),
                     vol.Required("http_timeout", default=DEFAULT_HTTP_TIMEOUT): vol.All(vol.Coerce(int), vol.Range(min=3, max=60)),
                 }
