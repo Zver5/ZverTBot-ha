@@ -61,6 +61,7 @@ def test_config_flow_new_errors_have_translations():
 
         assert errors["invalid_key_name"]
         assert errors["key_generation_failed"]
+        assert errors["invalid_status_url"]
 
 
 
@@ -354,7 +355,8 @@ def test_options_ssh_connection_log_does_not_expose_credentials():
 
 def test_tunnel_status_url_uses_http_url_validator():
     source = read_config_flow()
-    assert 'vol.Required("status_url", default=DEFAULT_STATUS_URL): validate_status_url' in source
+    assert 'vol.Required("status_url", default=DEFAULT_STATUS_URL): str' in source
+    assert '"status_url": validate_status_url(user_input["status_url"])' in source
     assert 'parsed.scheme in {"http", "https"}' in source
     assert 'parsed.username is None' in source
     assert 'parsed.password is None' in source
