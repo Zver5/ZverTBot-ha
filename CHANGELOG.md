@@ -1,3 +1,15 @@
+## [1.3.10](https://github.com/Zver5/ZverTBot-ha/compare/v1.3.9...v1.3.10) (2027-01-01)
+
+
+### Исправлено
+
+* improve config flow error diagnostics ([91559af](https://github.com/Zver5/ZverTBot-ha/commit/91559af543480d5c86a42e47705c3995c353b4ea))
+
+
+### Документация
+
+* redesign ZverTBot-ha architecture diagram ([62b6597](https://github.com/Zver5/ZverTBot-ha/commit/62b6597ba02ad7d845ee8b895062b5dd7749c55b))
+
 ## [1.3.9] - 2026-12-30
 
 ### Security
