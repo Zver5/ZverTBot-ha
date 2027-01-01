@@ -1,412 +1,290 @@
-from pathlib import Path
+from __future__ import annotations
+
+from unittest.mock import AsyncMock, patch
+
+import pytest
+from homeassistant.data_entry_flow import FlowResultType
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.zvertbotvps.const import DOMAIN, MODE_SSH, MODE_TUNNEL
 
 
-ROOT = Path(__file__).resolve().parents[1]
-CONFIG_FLOW = ROOT / "custom_components" / "zvertbotvps" / "config_flow.py"
+pytest_plugins = ["pytest_homeassistant_custom_component"]
 
 
-def read_config_flow() -> str:
-    return CONFIG_FLOW.read_text(encoding="utf-8")
+@pytest.fixture
+def status_payload():
+    return {
+        "server": {"ip": "192.0.2.15", "name": "test-vps"},
+        "system": {"cpu": 10, "memory_percent": 20},
+        "services": {},
+        "connections": [],
+        "awg": {"clients": []},
+        "xray": {"clients": []},
+        "hysteria": {"clients": []},
+        "naiveproxy": {"users": [], "users_count": 0},
+    }
 
 
-def test_config_flow_has_ssh_key_source_step():
-    source = read_config_flow()
-
-    assert "async def async_step_ssh_key(" in source
-    assert 'translation_key="ssh_key_source"' in source
-    assert '"existing"' in source
-    assert '"create"' in source
-
-
-def test_config_flow_has_ssh_key_creation_step():
-    source = read_config_flow()
-
-    assert "async def async_step_ssh_key_create(" in source
-    assert "generate_ssh_key_pair" in source
-    assert "SSHKeyGenerationError" in source
+async def start_flow(hass, enable_custom_integrations):
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": "user"}
+    )
+    assert result["type"] == FlowResultType.FORM
+    assert result["step_id"] == "user"
+    return result
 
 
-def test_config_flow_has_public_key_step():
-    source = read_config_flow()
+@pytest.mark.asyncio
+async def test_tunnel_setup_creates_config_entry(hass, enable_custom_integrations, status_payload):
+    """The user flow accepts tunnel settings and creates a real HA config entry."""
+    flow = await start_flow(hass, enable_custom_integrations)
+    flow = await hass.config_entries.flow.async_configure(
+        flow["flow_id"], {"mode": MODE_TUNNEL}
+    )
+    assert flow["type"] == FlowResultType.FORM
+    assert flow["step_id"] == "tunnel"
 
-    assert "async def async_step_ssh_key_public(" in source
-    assert "public_key" in source
-    assert "key_path" in source
-
-
-def test_config_flow_routes_direct_ssh_to_key_selection():
-    source = read_config_flow()
-
-    ssh_marker = "async def async_step_ssh("
-    ssh_start = source.index(ssh_marker)
-    ssh_end = source.index("\n    @staticmethod", ssh_start)
-    ssh_source = source[ssh_start:ssh_end]
-
-    assert "async_step_ssh_key" in ssh_source
-
-
-def test_config_flow_new_errors_have_translations():
-    import json
-
-    for language in ("ru", "en"):
-        path = (
-            ROOT
-            / "custom_components"
-            / "zvertbotvps"
-            / "translations"
-            / f"{language}.json"
+    with patch(
+        "custom_components.zvertbotvps.config_flow.ZverTBotConfigFlow._test_tunnel",
+        new_callable=AsyncMock,
+        return_value=status_payload,
+    ) as test_connection:
+        result = await hass.config_entries.flow.async_configure(
+            flow["flow_id"],
+            {
+                "status_url": "https://vps.example.test/status.json",
+                "poll_interval": 60,
+                "http_timeout": 10,
+            },
         )
-        data = json.loads(path.read_text(encoding="utf-8"))
-        errors = data["config"]["error"]
 
-        assert errors["invalid_key_name"]
-        assert errors["key_generation_failed"]
-        assert errors["invalid_status_url"]
-
-
-
-def test_ssh_key_create_generates_key_and_stores_public_key():
-    source = read_config_flow()
-
-    start = source.index("    async def async_step_ssh_key_create(")
-    end = source.index("\n    async def async_step_ssh_key_public(", start)
-    block = source[start:end]
-
-    assert "generate_ssh_key_pair" in block
-    assert "await asyncio.to_thread(" in block
-    assert 'Path("/config/ssh") / key_name' in block
-    assert 'self._ssh_data["key_path"] = str(key_path)' in block
-    assert "self._public_key = public_key" in block
-    assert "return await self.async_step_ssh_key_public()" in block
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert result["title"] == "ZverTBot VPS 192.0.2.15"
+    assert result["data"] == {
+        "mode": MODE_TUNNEL,
+        "status_url": "https://vps.example.test/status.json",
+    }
+    assert result["options"] == {
+        "status_url": "https://vps.example.test/status.json",
+        "poll_interval": 60,
+        "http_timeout": 10,
+    }
+    test_connection.assert_awaited_once()
 
 
-def test_ssh_key_source_routes_existing_and_create_correctly():
-    source = read_config_flow()
+@pytest.mark.asyncio
+async def test_tunnel_setup_rejects_non_http_url_without_connecting(
+    hass, enable_custom_integrations
+):
+    """An invalid endpoint is shown as a field error and never fetched."""
+    flow = await start_flow(hass, enable_custom_integrations)
+    flow = await hass.config_entries.flow.async_configure(
+        flow["flow_id"], {"mode": MODE_TUNNEL}
+    )
 
-    start = source.index("    async def async_step_ssh_key(")
-    end = source.index("\n    async def async_step_ssh_key_create(", start)
-    block = source[start:end]
-
-    assert 'user_input["source"] == "create"' in block
-    assert "return await self.async_step_ssh_key_create()" in block
-    assert "return await self._finish_ssh_setup()" in block
-
-
-def test_ssh_key_public_step_passes_generated_key_to_description():
-    source = read_config_flow()
-
-    start = source.index("    async def async_step_ssh_key_public(")
-    end = source.index("\n    async def _finish_ssh_setup(", start)
-    block = source[start:end]
-
-    assert 'step_id="ssh_key_public"' in block
-    assert '"key_path": self._ssh_data["key_path"]' in block
-    assert '"public_key": self._public_key' in block
-    assert "description_placeholders=" in block
-
-
-def test_finish_ssh_setup_uses_selected_key_and_creates_ssh_entry():
-    source = read_config_flow()
-
-    start = source.index("    async def _finish_ssh_setup(")
-    end = source.index("\n    @staticmethod", start)
-    block = source[start:end]
-
-    assert "await self._test_ssh(self._ssh_data)" in block
-    assert '"key_path": str(self._ssh_data["key_path"])' in block
-    assert '"mode": MODE_SSH' in block
-    assert '"poll_interval": int(self._ssh_data["poll_interval"])' in block
-
-def test_config_flow_has_existing_key_step():
-    source = read_config_flow()
-
-    assert "async def async_step_ssh_key_existing" in source
-    assert 'step_id="ssh_key_existing"' in source
-    assert 'vol.Required(' in source
-    assert '"key_path"' in source
-
-
-def test_existing_key_step_has_translations():
-    import json
-
-    for language in ("ru", "en"):
-        path = (
-            ROOT
-            / "custom_components"
-            / "zvertbotvps"
-            / "translations"
-            / f"{language}.json"
+    with patch(
+        "custom_components.zvertbotvps.config_flow.ZverTBotConfigFlow._test_tunnel",
+        new_callable=AsyncMock,
+    ) as test_connection:
+        result = await hass.config_entries.flow.async_configure(
+            flow["flow_id"],
+            {
+                "status_url": "file:///etc/passwd",
+                "poll_interval": 60,
+                "http_timeout": 10,
+            },
         )
-        data = json.loads(path.read_text(encoding="utf-8"))
-        step = data["config"]["step"]["ssh_key_existing"]
 
-        assert step["title"]
-        assert step["description"]
-        assert step["data"]["key_path"]
-
-def test_finish_ssh_setup_preserves_existing_key_on_connection_error():
-    source = read_config_flow()
-    start = source.index("    async def _finish_ssh_setup(")
-    end = source.index("\n    @staticmethod", start)
-    block = source[start:end]
-
-    assert 'self._ssh_key_source' in source
-    assert 'step_id="ssh_key_existing"' in block
-    assert 'default=self._ssh_data["key_path"]' in block
-    assert 'errors={"base": "cannot_connect"}' in block
+    assert result["type"] == FlowResultType.FORM
+    assert result["step_id"] == "tunnel"
+    assert result["errors"]["status_url"] == "invalid_status_url"
+    test_connection.assert_not_awaited()
 
 
-def test_test_ssh_logs_ssh_error():
-    source = read_config_flow()
+@pytest.mark.asyncio
+async def test_tunnel_setup_reports_connection_failure(
+    hass, enable_custom_integrations
+):
+    """A reachable form with an unavailable endpoint stays in the flow."""
+    from custom_components.zvertbotvps.config_flow import CannotConnect
 
-    assert '_LOGGER.error("SSH connection test failed: %s", err)' in source
-
-
-def test_config_flow_ssh_key_check_runs_in_executor():
-    source = read_config_flow()
-    start = source.index("    async def _test_ssh(")
-    end = source.find("\n    @", start + 10)
-    if end == -1:
-        end = len(source)
-    block = source[start:end]
-
-    assert "await self.hass.async_add_executor_job(key_path.is_file)" in block
-    assert "key_path.is_file()" not in block
-
-
-def test_finish_ssh_setup_returns_to_generated_public_key_on_error():
-    source = read_config_flow()
-    start = source.index("    async def _finish_ssh_setup(")
-    end = source.index("\n    @staticmethod", start)
-    block = source[start:end]
-
-    assert 'self.async_step_ssh_key_public(' in block
-    assert 'errors={"base": "cannot_connect"}' in block
-    assert 'errors={"base": "invalid_response"}' in block
-
-
-def test_generated_key_source_is_recorded():
-    source = read_config_flow()
-
-    assert 'self._ssh_key_source = "create"' in source
-    assert 'self._ssh_key_source = "existing"' in source
-
-
-def test_public_key_step_accepts_errors():
-    source = read_config_flow()
-    start = source.index("    async def async_step_ssh_key_public(")
-    end = source.index("\n    async def _finish_ssh_setup(", start)
-    block = source[start:end]
-
-    assert "errors=None" in block
-    assert "errors=errors or {}" in block
-
-
-def test_options_flow_has_connection_test_step():
-    source = (ROOT / "custom_components" / "zvertbotvps" / "__init__.py").read_text(
-        encoding="utf-8"
+    flow = await start_flow(hass, enable_custom_integrations)
+    flow = await hass.config_entries.flow.async_configure(
+        flow["flow_id"], {"mode": MODE_TUNNEL}
     )
 
-    start = source.index("class ZverTBotOptionsFlow(")
-    block = source[start:]
-
-    assert "async def async_step_test_connection(" in block
-    assert "await self._test_connection_ssh(current)" in block
-    assert "await self._test_tunnel(current)" in block
-
-
-def test_options_flow_connection_test_handles_connection_errors():
-    source = (ROOT / "custom_components" / "zvertbotvps" / "__init__.py").read_text(
-        encoding="utf-8"
-    )
-
-    start = source.index("    async def async_step_test_connection(")
-    end = source.index("\n    async def _test_tunnel(", start)
-    block = source[start:end]
-
-    assert 'except CannotConnect:' in block
-    assert 'errors={"base": "cannot_connect"}' in block
-    assert 'except InvalidResponse:' in block
-    assert 'errors={"base": "invalid_response"}' in block
-
-
-def test_options_flow_connection_test_adapts_ssh_errors():
-    source = (ROOT / "custom_components" / "zvertbotvps" / "__init__.py").read_text(
-        encoding="utf-8"
-    )
-
-    start = source.index("    async def _test_connection_ssh(")
-    end = source.index("\n    async def _test_ssh(", start)
-    block = source[start:end]
-
-    assert "except SSHStatusResponseError as err:" in block
-    assert "raise InvalidResponse from err" in block
-    assert "except SSHStatusError as err:" in block
-    assert "raise CannotConnect from err" in block
-
-
-def test_options_flow_has_connection_test_menu():
-    source = (ROOT / "custom_components" / "zvertbotvps" / "__init__.py").read_text(
-        encoding="utf-8"
-    )
-
-    start = source.index("class ZverTBotOptionsFlow(")
-    block = source[start:]
-
-    assert 'async def async_step_init(self, user_input=None):' in block
-    assert 'menu_options=["settings", "test_connection"]' in block
-    assert "async def async_step_settings(" in block
-
-
-def test_options_flow_connection_test_has_translations():
-    import json
-
-    for language in ("ru", "en"):
-        path = (
-            ROOT
-            / "custom_components"
-            / "zvertbotvps"
-            / "translations"
-            / f"{language}.json"
+    with patch(
+        "custom_components.zvertbotvps.config_flow.ZverTBotConfigFlow._test_tunnel",
+        new_callable=AsyncMock,
+        side_effect=CannotConnect,
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            flow["flow_id"],
+            {
+                "status_url": "http://192.0.2.15:8080/vps-status.json",
+                "poll_interval": 60,
+                "http_timeout": 10,
+            },
         )
-        data = json.loads(path.read_text(encoding="utf-8"))
-        step = data["options"]["step"]
 
-        assert "init" in step
-        assert "settings" in step
-        assert "test_connection" in step
-        assert "menu_options" in step["init"]
-        assert "settings" in step["init"]["menu_options"]
-        assert "test_connection" in step["init"]["menu_options"]
+    assert result["type"] == FlowResultType.FORM
+    assert result["step_id"] == "tunnel"
+    assert result["errors"]["base"] == "cannot_connect"
 
 
-def test_options_flow_connection_test_imports_dependencies():
-    source = (ROOT / "custom_components" / "zvertbotvps" / "__init__.py").read_text(
-        encoding="utf-8"
+@pytest.mark.asyncio
+async def test_ssh_setup_existing_key_creates_config_entry(
+    hass, enable_custom_integrations, status_payload
+):
+    """The direct SSH path traverses the actual key-selection forms."""
+    flow = await start_flow(hass, enable_custom_integrations)
+    flow = await hass.config_entries.flow.async_configure(
+        flow["flow_id"], {"mode": MODE_SSH}
+    )
+    assert flow["step_id"] == "ssh"
+
+    flow = await hass.config_entries.flow.async_configure(
+        flow["flow_id"],
+        {
+            "host": "vps.example.test",
+            "port": 22,
+            "username": "root",
+            "poll_interval": 60,
+        },
+    )
+    assert flow["step_id"] == "ssh_key"
+
+    flow = await hass.config_entries.flow.async_configure(
+        flow["flow_id"], {"source": "existing"}
+    )
+    assert flow["step_id"] == "ssh_key_existing"
+
+    with patch(
+        "custom_components.zvertbotvps.config_flow.ZverTBotConfigFlow._test_ssh",
+        new_callable=AsyncMock,
+        return_value=status_payload,
+    ) as test_connection:
+        result = await hass.config_entries.flow.async_configure(
+            flow["flow_id"], {"key_path": "/config/ssh/vps_key"}
+        )
+
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert result["data"] == {
+        "mode": MODE_SSH,
+        "host": "vps.example.test",
+        "port": 22,
+        "username": "root",
+        "key_path": "/config/ssh/vps_key",
+    }
+    assert result["options"] == {"poll_interval": 60}
+    test_connection.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_ssh_setup_requires_host_and_username(hass, enable_custom_integrations):
+    """Required SSH fields are validated by the live flow, not source inspection."""
+    flow = await start_flow(hass, enable_custom_integrations)
+    flow = await hass.config_entries.flow.async_configure(
+        flow["flow_id"], {"mode": MODE_SSH}
     )
 
-    assert "from homeassistant.helpers.aiohttp_client import async_get_clientsession" in source
-    assert "from .config_flow import CannotConnect, InvalidResponse" in source
-    assert "from .normalize import normalize_status" in source
-
-
-def test_options_ssh_uses_existing_options_schema_and_not_config_schema():
-    source = (ROOT / "custom_components" / "zvertbotvps" / "__init__.py").read_text(
-        encoding="utf-8"
-    )
-    start = source.index("class ZverTBotOptionsFlow(")
-    block = source[start:]
-    assert "data_schema=self._ssh_options_schema(values)" in block
-    assert "data_schema=self._ssh_options_schema(current)" in block
-    assert "data_schema=self._ssh_schema(values)" not in block
-    assert "data_schema=self._ssh_schema(current)" not in block
-
-
-def test_options_ssh_does_not_abort_as_already_configured():
-    source = (ROOT / "custom_components" / "zvertbotvps" / "__init__.py").read_text(
-        encoding="utf-8"
-    )
-    start = source.index("class ZverTBotOptionsFlow(")
-    block = source[start:]
-    finish = block.index("    async def _finish_ssh_setup")
-    finish_block = block[finish:]
-    assert "self._abort_if_unique_id_configured()" not in finish_block
-
-
-def test_options_ssh_has_safe_key_metadata_and_unknown_error():
-    source = (ROOT / "custom_components" / "zvertbotvps" / "__init__.py").read_text(
-        encoding="utf-8"
-    )
-    assert "_ssh_description_placeholders" in source
-    assert '"key_fingerprint"' in source
-    assert '"key_modified"' in source
-    assert 'errors={"base": "unknown_error"}' in source
-
-
-def test_options_ssh_file_operations_run_in_executor():
-    source = (ROOT / "custom_components" / "zvertbotvps" / "__init__.py").read_text(
-        encoding="utf-8"
+    result = await hass.config_entries.flow.async_configure(
+        flow["flow_id"],
+        {"host": " ", "port": 22, "username": "", "poll_interval": 60},
     )
 
-    assert (
-        "description_placeholders=await self.hass.async_add_executor_job("
-        in source
+    assert result["type"] == FlowResultType.FORM
+    assert result["step_id"] == "ssh"
+    assert result["errors"]["host"] == "required"
+
+
+@pytest.mark.asyncio
+async def test_duplicate_tunnel_entry_is_aborted(
+    hass, enable_custom_integrations, status_payload
+):
+    """The flow manager prevents adding a second entry for the same VPS."""
+    flow = await start_flow(hass, enable_custom_integrations)
+    flow = await hass.config_entries.flow.async_configure(
+        flow["flow_id"], {"mode": MODE_TUNNEL}
     )
-    start = source.index("    async def _test_ssh(")
-    end = source.index("\n    async def _finish_ssh_setup(", start)
-    block = source[start:end]
 
-    assert "await self.hass.async_add_executor_job(key_path.is_file)" in block
-    assert "key_path.is_file()" not in block
+    with patch(
+        "custom_components.zvertbotvps.config_flow.ZverTBotConfigFlow._test_tunnel",
+        new_callable=AsyncMock,
+        return_value=status_payload,
+    ):
+        first = await hass.config_entries.flow.async_configure(
+            flow["flow_id"],
+            {
+                "status_url": "https://vps.example.test/status.json",
+                "poll_interval": 60,
+                "http_timeout": 10,
+            },
+        )
 
+    assert first["type"] == FlowResultType.CREATE_ENTRY
 
-def test_options_ssh_connection_log_does_not_expose_credentials():
-    source = (ROOT / "custom_components" / "zvertbotvps" / "__init__.py").read_text(
-        encoding="utf-8"
+    flow = await start_flow(hass, enable_custom_integrations)
+    flow = await hass.config_entries.flow.async_configure(
+        flow["flow_id"], {"mode": MODE_TUNNEL}
     )
-    start = source.index("    async def _test_connection_ssh(")
-    end = source.index("\n    async def _test_ssh(", start)
-    block = source[start:end]
+    with patch(
+        "custom_components.zvertbotvps.config_flow.ZverTBotConfigFlow._test_tunnel",
+        new_callable=AsyncMock,
+        return_value=status_payload,
+    ):
+        duplicate = await hass.config_entries.flow.async_configure(
+            flow["flow_id"],
+            {
+                "status_url": "https://other-address.example.test/status.json",
+                "poll_interval": 60,
+                "http_timeout": 10,
+            },
+        )
 
-    assert "username" not in block
-    assert "key_path" not in block
-    assert "host" not in block
-
-
-def test_tunnel_status_url_uses_http_url_validator():
-    source = read_config_flow()
-    assert 'vol.Required("status_url", default=DEFAULT_STATUS_URL): str' in source
-    assert '"status_url": validate_status_url(user_input["status_url"])' in source
-    assert 'parsed.scheme in {"http", "https"}' in source
-    assert 'parsed.username is None' in source
-    assert 'parsed.password is None' in source
-
-
-def test_ssh_ports_are_limited_to_valid_tcp_port_range():
-    source = read_config_flow()
-    assert 'vol.Range(min=1, max=65535)' in source
-    init_source = (ROOT / "custom_components" / "zvertbotvps" / "__init__.py").read_text(encoding="utf-8")
-    assert init_source.count('vol.Range(min=1, max=65535)') >= 1
+    assert duplicate["type"] == FlowResultType.ABORT
+    assert duplicate["reason"] == "already_configured"
 
 
-def test_options_existing_key_default_prefers_merged_options():
-    source = (ROOT / "custom_components" / "zvertbotvps" / "__init__.py").read_text(encoding="utf-8")
-    start = source.index("    async def async_step_ssh_key_existing(")
-    end = source.index("    async def async_step_ssh_key_create(", start)
-    block = source[start:end]
-    assert "**self.config_entry.data" in block
-    assert "**self.config_entry.options" in block
+@pytest.mark.asyncio
+async def test_tunnel_options_flow_updates_settings(hass, enable_custom_integrations):
+    """The options flow uses HA's real options manager and persists submitted values."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="ZverTBot VPS options test",
+        data={"mode": MODE_TUNNEL, "status_url": "http://192.0.2.15/status.json"},
+        options={
+            "status_url": "http://192.0.2.15/status.json",
+            "poll_interval": 60,
+            "http_timeout": 10,
+        },
+    )
+    entry.add_to_hass(hass)
 
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["type"] == FlowResultType.MENU
 
-def test_tunnel_setup_logs_unexpected_errors_and_shows_unknown_error():
-    source = read_config_flow()
-    start = source.index("    async def async_step_tunnel(")
-    end = source.index("\n    async def async_step_ssh(", start)
-    block = source[start:end]
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "settings"}
+    )
+    assert result["step_id"] == "settings"
 
-    assert "except Exception:" in block
-    assert '_LOGGER.exception("Unexpected tunnel setup error")' in block
-    assert 'errors["base"] = "unknown_error"' in block
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"mode": MODE_TUNNEL}
+    )
+    assert result["step_id"] == "tunnel"
 
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {
+            "status_url": "https://vps.example.test/status.json",
+            "poll_interval": 120,
+            "http_timeout": 15,
+        },
+    )
 
-def test_tunnel_connection_test_classifies_transport_and_json_errors():
-    source = read_config_flow()
-    start = source.index("    async def _test_tunnel(")
-    end = source.index("\n    async def _test_ssh(", start)
-    block = source[start:end]
-
-    assert "except (ClientError, TimeoutError) as err:" in block
-    assert "raise CannotConnect from err" in block
-    assert "except (json.JSONDecodeError, UnicodeDecodeError) as err:" in block
-    assert "raise InvalidResponse from err" in block
-    assert "_LOGGER.warning(" in block
-
-
-def test_unexpected_ssh_setup_errors_are_logged_and_reported():
-    source = read_config_flow()
-    start = source.index("    async def _finish_ssh_setup(")
-    end = source.index("\n    @staticmethod", start)
-    block = source[start:end]
-
-    assert '_LOGGER.exception("Unexpected SSH setup error")' in block
-    assert 'errors={"base": "unknown_error"}' in block
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert result["data"]["status_url"] == "https://vps.example.test/status.json"
+    assert result["data"]["poll_interval"] == 120
+    assert result["data"]["http_timeout"] == 15
