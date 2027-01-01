@@ -10,6 +10,18 @@
 
 * redesign ZverTBot-ha architecture diagram ([62b6597](https://github.com/Zver5/ZverTBot-ha/commit/62b6597ba02ad7d845ee8b895062b5dd7749c55b))
 
+## [1.3.11](https://github.com/Zver5/ZverTBot-ha/compare/v1.3.10...v1.3.11) (2027-01-01)
+
+
+### Исправлено
+
+* make Config Flow schemas serializable ([f7cf993](https://github.com/Zver5/ZverTBot-ha/commit/f7cf9930a6ace4434ec22ebeef11920eb7b2e458))
+
+
+### Документация
+
+* update architecture diagram image ([437df8a](https://github.com/Zver5/ZverTBot-ha/commit/437df8a19d057154ffb5823ded42fbf9524c025b))
+
 ## [1.3.9] - 2026-12-30
 
 ### Security
