@@ -137,14 +137,14 @@ class ZverTBotOptionsFlow(OptionsFlowWithReload):
                 errors["status_url"] = "invalid_status_url"
             else:
                 return self.async_create_entry(
-                title="",
-                data={
-                    "mode": MODE_TUNNEL,
-                    "status_url": status_url,
-                    "poll_interval": int(user_input["poll_interval"]),
-                    "http_timeout": int(user_input["http_timeout"]),
-                },
-            )
+                    title="",
+                    data={
+                        "mode": MODE_TUNNEL,
+                        "status_url": status_url,
+                        "poll_interval": int(user_input["poll_interval"]),
+                        "http_timeout": int(user_input["http_timeout"]),
+                    },
+                )
         return self.async_show_form(
             step_id="tunnel",
             data_schema=vol.Schema(
