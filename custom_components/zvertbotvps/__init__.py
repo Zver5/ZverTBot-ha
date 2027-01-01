@@ -178,6 +178,7 @@ class ZverTBotOptionsFlow(OptionsFlowWithReload):
                     ),
                 }
             ),
+            errors=errors,
         )
 
     async def async_step_ssh(self, user_input=None):
