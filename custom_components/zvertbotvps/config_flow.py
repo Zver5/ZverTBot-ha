@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from aiohttp import ClientError
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
@@ -103,6 +105,9 @@ class ZverTBotConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 errors["base"] = "cannot_connect"
             except InvalidResponse:
                 errors["base"] = "invalid_response"
+            except Exception:
+                _LOGGER.exception("Unexpected tunnel setup error")
+                errors["base"] = "unknown_error"
             else:
                 server_ip = str(data.get("server", {}).get("ip", ""))
                 await self.async_set_unique_id(f"zvertbotvps:{server_ip or user_input['status_url']}")
@@ -316,6 +321,24 @@ class ZverTBotConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 ),
                 errors={"base": "invalid_response"},
             )
+        except Exception:
+            _LOGGER.exception("Unexpected SSH setup error")
+            if getattr(self, "_ssh_key_source", None) == "create":
+                return await self.async_step_ssh_key_public(
+                    errors={"base": "unknown_error"}
+                )
+            return self.async_show_form(
+                step_id="ssh_key_existing",
+                data_schema=vol.Schema(
+                    {
+                        vol.Required(
+                            "key_path",
+                            default=self._ssh_data["key_path"],
+                        ): str,
+                    }
+                ),
+                errors={"base": "unknown_error"},
+            )
 
         server_ip = str(data.get("server", {}).get("ip", ""))
         host = str(self._ssh_data["host"]).strip()
@@ -363,8 +386,15 @@ class ZverTBotConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             async with session.get(str(user_input["status_url"]), timeout=int(user_input["http_timeout"])) as response:
                 response.raise_for_status()
                 data = await response.json(content_type=None)
-        except Exception as err:
+        except (ClientError, TimeoutError) as err:
+            # Do not log the raw exception: it may contain the configured URL.
+            _LOGGER.warning(
+                "Tunnel connection test failed (error_type=%s)",
+                type(err).__name__,
+            )
             raise CannotConnect from err
+        except (json.JSONDecodeError, UnicodeDecodeError) as err:
+            raise InvalidResponse from err
         if not isinstance(data, dict) or not isinstance(data.get("server"), dict):
             raise InvalidResponse
         return normalize_status(data)
