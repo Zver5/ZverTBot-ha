@@ -374,3 +374,37 @@ def test_options_existing_key_default_prefers_merged_options():
     block = source[start:end]
     assert "**self.config_entry.data" in block
     assert "**self.config_entry.options" in block
+
+
+def test_tunnel_setup_logs_unexpected_errors_and_shows_unknown_error():
+    source = read_config_flow()
+    start = source.index("    async def async_step_tunnel(")
+    end = source.index("\n    async def async_step_ssh(", start)
+    block = source[start:end]
+
+    assert "except Exception:" in block
+    assert '_LOGGER.exception("Unexpected tunnel setup error")' in block
+    assert 'errors["base"] = "unknown_error"' in block
+
+
+def test_tunnel_connection_test_classifies_transport_and_json_errors():
+    source = read_config_flow()
+    start = source.index("    async def _test_tunnel(")
+    end = source.index("\n    async def _test_ssh(", start)
+    block = source[start:end]
+
+    assert "except (ClientError, TimeoutError) as err:" in block
+    assert "raise CannotConnect from err" in block
+    assert "except (json.JSONDecodeError, UnicodeDecodeError) as err:" in block
+    assert "raise InvalidResponse from err" in block
+    assert "_LOGGER.warning(" in block
+
+
+def test_unexpected_ssh_setup_errors_are_logged_and_reported():
+    source = read_config_flow()
+    start = source.index("    async def _finish_ssh_setup(")
+    end = source.index("\n    @staticmethod", start)
+    block = source[start:end]
+
+    assert '_LOGGER.exception("Unexpected SSH setup error")' in block
+    assert 'errors={"base": "unknown_error"}' in block
