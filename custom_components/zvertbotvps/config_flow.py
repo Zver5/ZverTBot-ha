@@ -111,7 +111,7 @@ class ZverTBotConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 try:
                     data = await self._test_tunnel(user_input)
                 except CannotConnect:
-                errors["base"] = "cannot_connect"
+                    errors["base"] = "cannot_connect"
                 except InvalidResponse:
                     errors["base"] = "invalid_response"
                 except Exception:
