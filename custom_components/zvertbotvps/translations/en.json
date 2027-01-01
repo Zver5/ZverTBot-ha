@@ -48,6 +48,7 @@
     },
     "error": {
       "cannot_connect": "Unable to connect to the VPS or read its status endpoint. Check the network, tunnel, SSH settings, and key.",
+      "invalid_status_url": "Invalid URL. Enter an HTTP or HTTPS address without a username or password.",
       "invalid_response": "The VPS returned an invalid or unsupported status JSON response.",
       "invalid_key_name": "Invalid SSH key filename.",
       "key_generation_failed": "Unable to create the SSH key.",

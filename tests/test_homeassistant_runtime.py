@@ -1,8 +1,5 @@
 from __future__ import annotations
 
-# Register Home Assistant's pytest fixtures for this isolated runtime test.
-pytest_plugins = ["pytest_homeassistant_custom_component"]
-
 from unittest.mock import patch
 
 import pytest
@@ -140,3 +137,41 @@ async def test_config_entry_loads_and_exposes_connection_sensor_when_vps_unavail
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.entry_id not in hass.data.get(DOMAIN, {})
+
+
+@pytest.mark.asyncio
+async def test_tunnel_config_flow_schema_is_serializable(hass, enable_custom_integrations):
+    """The tunnel form schema must serialize through Home Assistant's field codec."""
+    import probatio
+    from homeassistant.helpers import config_validation as cv
+
+    flow = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": "user"}
+    )
+    assert flow["type"] == "form"
+    flow = await hass.config_entries.flow.async_configure(
+        flow["flow_id"], {"mode": "tunnel"}
+    )
+    assert flow["type"] == "form"
+    probatio.to_field_list(flow["data_schema"], custom_serializer=cv.custom_serializer)
+
+
+@pytest.mark.asyncio
+async def test_tunnel_config_flow_rejects_invalid_status_url(hass, enable_custom_integrations):
+    """Invalid URLs are rejected in the flow without putting callables in its schema."""
+    flow = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": "user"}
+    )
+    flow = await hass.config_entries.flow.async_configure(
+        flow["flow_id"], {"mode": "tunnel"}
+    )
+    flow = await hass.config_entries.flow.async_configure(
+        flow["flow_id"],
+        {
+            "status_url": "file:///etc/passwd",
+            "poll_interval": 60,
+            "http_timeout": 10,
+        },
+    )
+    assert flow["type"] == "form"
+    assert flow["errors"]["status_url"] == "invalid_status_url"

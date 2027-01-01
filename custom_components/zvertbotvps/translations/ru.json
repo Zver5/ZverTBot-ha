@@ -48,6 +48,7 @@
     },
     "error": {
       "cannot_connect": "Не удалось подключиться к VPS или прочитать status endpoint. Проверьте сеть, туннель, SSH-параметры и ключ.",
+      "invalid_status_url": "Некорректный URL: укажите адрес HTTP или HTTPS без логина и пароля.",
       "invalid_response": "VPS вернул некорректный или неподдерживаемый status JSON.",
       "invalid_key_name": "Недопустимое имя файла SSH-ключа.",
       "key_generation_failed": "Не удалось создать SSH-ключ.",

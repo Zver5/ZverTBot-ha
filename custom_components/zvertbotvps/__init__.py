@@ -129,16 +129,22 @@ class ZverTBotOptionsFlow(OptionsFlowWithReload):
 
     async def async_step_tunnel(self, user_input=None):
         current = {**self.config_entry.data, **self.config_entry.options}
+        errors: dict[str, str] = {}
         if user_input is not None:
-            return self.async_create_entry(
-                title="",
-                data={
-                    "mode": MODE_TUNNEL,
-                    "status_url": str(user_input["status_url"]),
-                    "poll_interval": int(user_input["poll_interval"]),
-                    "http_timeout": int(user_input["http_timeout"]),
-                },
-            )
+            try:
+                status_url = validate_status_url(user_input["status_url"])
+            except vol.Invalid:
+                errors["status_url"] = "invalid_status_url"
+            else:
+                return self.async_create_entry(
+                    title="",
+                    data={
+                        "mode": MODE_TUNNEL,
+                        "status_url": status_url,
+                        "poll_interval": int(user_input["poll_interval"]),
+                        "http_timeout": int(user_input["http_timeout"]),
+                    },
+                )
         return self.async_show_form(
             step_id="tunnel",
             data_schema=vol.Schema(
@@ -148,7 +154,7 @@ class ZverTBotOptionsFlow(OptionsFlowWithReload):
                         default=str(
                             current.get("status_url", DEFAULT_STATUS_URL)
                         ),
-                    ): validate_status_url,
+                    ): str,
                     vol.Required(
                         "poll_interval",
                         default=int(
@@ -172,6 +178,7 @@ class ZverTBotOptionsFlow(OptionsFlowWithReload):
                     ),
                 }
             ),
+            errors=errors,
         )
 
     async def async_step_ssh(self, user_input=None):

@@ -621,13 +621,8 @@ class VPSSSHKeySensor(VPSBaseEntity):
                 }
             )
         else:
-            attributes.update(
-                {
-                    "status_url": str(
-                        coordinator.status_url
-                    ),
-                    "status_port": coordinator.connection_port,
-                }
-            )
+            # Do not publish the complete endpoint URL in entity attributes:
+            # query strings may contain access tokens or other credentials.
+            attributes.update({"status_port": coordinator.connection_port})
 
         return attributes
